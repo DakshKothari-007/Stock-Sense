@@ -14,14 +14,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -45,7 +43,6 @@ import com.simats.stocksense.core.theme.*
 import com.simats.stocksense.core.util.NumberFormatUtil
 import com.simats.stocksense.core.util.ResponsiveContainer
 import com.simats.stocksense.core.util.rememberWindowSizeInfo
-import com.simats.stocksense.data.model.NetworkInventoryProduct
 import com.simats.stocksense.feature.analytics.model.BillReceiptData
 import com.simats.stocksense.feature.analytics.model.BillReceiptItem
 import com.simats.stocksense.feature.analytics.viewmodel.BillItem
@@ -54,7 +51,6 @@ import com.simats.stocksense.feature.analytics.viewmodel.RecordSaleViewModel
 import java.text.SimpleDateFormat
 import java.util.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordSaleScreen(
     viewModel: RecordSaleViewModel = viewModel(),
@@ -91,11 +87,6 @@ fun RecordSaleScreen(
     }
 
     var showDiscardDialog by remember { mutableStateOf(false) }
-    var showAddProductSheet by remember { mutableStateOf(false) }
-    val openAddProductSheet: () -> Unit = {
-        viewModel.refreshStock()
-        showAddProductSheet = true
-    }
 
     // Intercept back click if there are items in the bill to prevent accidental loss
     val handleBack = {
@@ -314,7 +305,7 @@ fun RecordSaleScreen(
                                         fontSize = 13.sp
                                     )
                                     AddProductSecondaryButton(
-                                        onClick = openAddProductSheet
+                                        onClick = onAddProductClick
                                     )
                                 }
                             }
@@ -333,7 +324,7 @@ fun RecordSaleScreen(
                                 }
                                 item(key = "add_product_footer") {
                                     AddProductSecondaryButton(
-                                        onClick = openAddProductSheet
+                                        onClick = onAddProductClick
                                     )
                                 }
                             }
@@ -534,21 +525,6 @@ fun RecordSaleScreen(
                     }
                 )
             }
-
-            if (showAddProductSheet) {
-                AddProductBottomSheet(
-                    searchQuery = uiState.searchQuery,
-                    onSearchQueryChange = viewModel::updateSearchQuery,
-                    products = uiState.searchResults,
-                    isSearching = uiState.isSearching,
-                    searchErrorMessage = uiState.searchErrorMessage,
-                    onProductSelect = { product ->
-                        viewModel.addProductToBill(product)
-                        showAddProductSheet = false
-                    },
-                    onDismiss = { showAddProductSheet = false }
-                )
-            }
         }
     }
 }
@@ -739,208 +715,6 @@ private fun AddProductSecondaryButton(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AddProductBottomSheet(
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    products: List<NetworkInventoryProduct>,
-    isSearching: Boolean,
-    searchErrorMessage: String?,
-    onProductSelect: (NetworkInventoryProduct) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = CreamBackground,
-        contentColor = InkDark
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = 20.dp)
-        ) {
-            Text(
-                text = "Add product",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = InkDark
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            BoldTextField(
-                value = searchQuery,
-                onValueChange = onSearchQueryChange,
-                placeholderText = "Search name, SKU or barcode",
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = null,
-                        tint = MutedInk
-                    )
-                },
-                trailingIcon = if (searchQuery.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { onSearchQueryChange("") }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Clear search",
-                                tint = MutedInk
-                            )
-                        }
-                    }
-                } else {
-                    null
-                }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 200.dp, max = 420.dp)
-            ) {
-                when {
-                    isSearching && products.isEmpty() -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(color = InkDark)
-                        }
-                    }
-                    searchErrorMessage != null && products.isEmpty() -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = searchErrorMessage,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = StatusDangerRed,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                    products.isEmpty() -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "No products found",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MutedInk,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                    else -> {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            contentPadding = PaddingValues(bottom = 16.dp)
-                        ) {
-                            items(
-                                items = products,
-                                key = { product ->
-                                    RecordSaleViewModel.extractProductId(product)
-                                        ?: product.sku
-                                        ?: product.name
-                                        ?: product.hashCode()
-                                }
-                            ) { product ->
-                                AddProductSheetRow(
-                                    product = product,
-                                    onClick = { onProductSelect(product) }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AddProductSheetRow(
-    product: NetworkInventoryProduct,
-    onClick: () -> Unit
-) {
-    val availableStock = RecordSaleViewModel.extractProductUnits(product)
-    val isOutOfStock = availableStock <= 0
-    val productName = product.name ?: "Product"
-    val priceDisplay = NumberFormatUtil.formatIndianRupees(
-        RecordSaleViewModel.extractProductPrice(product)
-    )
-
-    BoldCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (isOutOfStock) 0.5f else 1f),
-        backgroundColor = CardWhite,
-        borderColor = if (isOutOfStock) MutedInk.copy(alpha = 0.5f) else InkDark,
-        borderWidth = 2.dp,
-        shadowOffset = if (isOutOfStock) 0.dp else 3.dp,
-        contentPadding = PaddingValues(12.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = !isOutOfStock, onClick = onClick),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ProductAvatar(
-                name = productName,
-                category = product.category,
-                size = 40.dp
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = productName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isOutOfStock) MutedInk else InkDark,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "$availableStock in stock",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isOutOfStock) StatusDangerRed else MutedInk,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Text(
-                text = priceDisplay,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = if (isOutOfStock) MutedInk else InkDark,
-                maxLines = 1
-            )
-        }
     }
 }
 

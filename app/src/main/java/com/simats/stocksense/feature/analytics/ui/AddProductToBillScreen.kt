@@ -1,6 +1,7 @@
 package com.simats.stocksense.feature.analytics.ui
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -67,12 +68,20 @@ fun AddProductToBillScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.clearSearchState()
         }
     }
 
     LaunchedEffect(Unit) {
-        viewModel.refreshStock()
+        viewModel.resetProductSearch()
     }
+
+    val handleBack: () -> Unit = {
+        viewModel.clearSearchState()
+        onBackClick()
+    }
+
+    BackHandler(onBack = handleBack)
 
     LaunchedEffect(uiState.stockNoticeMessage) {
         uiState.stockNoticeMessage?.let { msg ->
@@ -122,7 +131,7 @@ fun AddProductToBillScreen(
                 BoldTopBar(
                     title = "Add product",
                     subtitle = productsCountSubtitle,
-                    onBackClick = onBackClick
+                    onBackClick = handleBack
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -252,7 +261,10 @@ fun AddProductToBillScreen(
                 }
                 BoldButton(
                     text = buttonText,
-                    onClick = onDoneClick,
+                    onClick = {
+                        viewModel.clearSearchState()
+                        onDoneClick()
+                    },
                     isPrimary = true
                 )
 

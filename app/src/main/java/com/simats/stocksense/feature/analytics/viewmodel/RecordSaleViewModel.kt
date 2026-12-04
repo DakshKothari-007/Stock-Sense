@@ -119,6 +119,21 @@ class RecordSaleViewModel(
         executeSearch(_uiState.value.searchQuery, filterIndex)
     }
 
+    fun clearSearchState() {
+        _uiState.update {
+            it.copy(
+                searchQuery = "",
+                selectedFilterIndex = 0
+            )
+        }
+        _searchFlow.value = ""
+    }
+
+    fun resetProductSearch() {
+        clearSearchState()
+        executeSearch("", 0)
+    }
+
     /**
      * Re-queries inventory/get_products.php to fetch the latest stock numbers directly from the backend,
      * updates search results, and synchronizes the active bill items so stock hints and limits are always live.
