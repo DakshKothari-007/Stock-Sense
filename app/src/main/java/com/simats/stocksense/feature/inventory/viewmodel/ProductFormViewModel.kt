@@ -72,11 +72,11 @@ class ProductFormViewModel(
     /**
      * Initializes the state for creating a new product.
      */
-    fun initNewProduct() {
+    fun initNewProduct(prefilledSku: String = "") {
         _uiState.value = ProductFormUiState(
             isEditMode = false,
             name = "",
-            sku = "",
+            sku = prefilledSku.trim(),
             category = "",
             sellingPrice = "",
             purchaseCost = "",
@@ -85,6 +85,30 @@ class ProductFormViewModel(
             iconKey = null
         )
         loadCategories()
+    }
+
+    fun handleScannedSku(
+        rawCode: String,
+        onDuplicateFound: (Int) -> Unit
+    ) {
+        val code = rawCode.trim()
+        if (code.isEmpty()) return
+
+        _uiState.update { it.copy(sku = code, skuError = null, bannerError = null) }
+
+        viewModelScope.launch {
+            val res = repository.fetchProducts(search = code)
+            val products = res.getOrNull()?.products.orEmpty()
+            val currentId = _uiState.value.productId
+            val duplicate = products.firstOrNull { product ->
+                val pid = product.id?.toString()?.toDoubleOrNull()?.toInt()
+                product.sku?.trim().equals(code, ignoreCase = true) && pid != null && pid != currentId
+            }
+            val dupId = duplicate?.id?.toString()?.toDoubleOrNull()?.toInt()
+            if (dupId != null) {
+                onDuplicateFound(dupId)
+            }
+        }
     }
 
     /**

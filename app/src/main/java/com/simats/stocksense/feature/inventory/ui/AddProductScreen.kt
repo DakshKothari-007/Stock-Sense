@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,6 +51,7 @@ fun AddProductScreen(
     viewModel: ProductFormViewModel,
     onBackClick: () -> Unit = {},
     onSuccess: (returnedSku: String) -> Unit = {},
+    onDuplicateProductFound: (productId: Int) -> Unit = {},
     onSessionExpired: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -66,6 +68,24 @@ fun AddProductScreen(
         onBackClick = onBackClick,
         onNameChange = { viewModel.updateName(it) },
         onSkuChange = { viewModel.updateSku(it) },
+        onScanSkuClick = {
+            com.simats.stocksense.core.scanner.BarcodeScannerHelper.scanProductBarcode(
+                context = context,
+                onScanned = { code ->
+                    viewModel.handleScannedSku(code) { existingId ->
+                        Toast.makeText(
+                            context,
+                            "A product with this barcode already exists",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        onDuplicateProductFound(existingId)
+                    }
+                },
+                onUnavailable = { msg ->
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                }
+            )
+        },
         onCategoryChange = { viewModel.updateCategory(it) },
         onSellingPriceChange = { viewModel.updateSellingPrice(it) },
         onPurchaseCostChange = { viewModel.updatePurchaseCost(it) },
@@ -94,6 +114,7 @@ fun AddProductScreenContent(
     onBackClick: () -> Unit,
     onNameChange: (String) -> Unit,
     onSkuChange: (String) -> Unit,
+    onScanSkuClick: () -> Unit = {},
     onCategoryChange: (String) -> Unit,
     onSellingPriceChange: (String) -> Unit,
     onPurchaseCostChange: (String) -> Unit,
@@ -320,7 +341,16 @@ fun AddProductScreenContent(
                         placeholderText = "Leave empty to auto-generate",
                         isError = uiState.skuError != null,
                         errorMessage = uiState.skuError,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        trailingIcon = {
+                            IconButton(onClick = onScanSkuClick) {
+                                Icon(
+                                    imageVector = Icons.Default.QrCodeScanner,
+                                    contentDescription = "Scan barcode",
+                                    tint = InkDark
+                                )
+                            }
+                        }
                     )
 
                     // 3. Category (Suggest existing shop categories, allow custom typing)

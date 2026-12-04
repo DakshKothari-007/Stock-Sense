@@ -44,10 +44,12 @@
 -keep class com.caverock.androidsvg.** { *; }
 -dontwarn com.caverock.androidsvg.**
 
-# Firebase Messaging & Google Play Services
+# Firebase Messaging & Google Play Services / Code Scanner
 -keep class com.google.firebase.** { *; }
 -dontwarn com.google.firebase.**
 -dontwarn com.google.android.gms.**
+-dontwarn com.google.mlkit.**
+-keep class com.google.mlkit.vision.barcode.common.** { *; }
 
 # AndroidX Security Crypto / Tink
 -dontwarn com.google.crypto.tink.**

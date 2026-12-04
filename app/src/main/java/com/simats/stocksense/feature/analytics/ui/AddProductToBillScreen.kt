@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -37,6 +39,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.simats.stocksense.core.components.*
+import com.simats.stocksense.core.scanner.BarcodeScannerHelper
 import com.simats.stocksense.core.theme.*
 import com.simats.stocksense.core.util.NumberFormatUtil
 import com.simats.stocksense.core.util.ResponsiveContainer
@@ -51,6 +54,7 @@ fun AddProductToBillScreen(
     viewModel: RecordSaleViewModel = viewModel(),
     onBackClick: () -> Unit = {},
     onDoneClick: () -> Unit = {},
+    onScanAddNewProductClick: (String) -> Unit = {},
     onSessionExpired: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -69,15 +73,19 @@ fun AddProductToBillScreen(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             viewModel.clearSearchState()
+            viewModel.clearScanBanner()
         }
     }
 
     LaunchedEffect(Unit) {
-        viewModel.resetProductSearch()
+        if (uiState.scanBanner?.isMultipleMatch != true) {
+            viewModel.resetProductSearch()
+        }
     }
 
     val handleBack: () -> Unit = {
         viewModel.clearSearchState()
+        viewModel.clearScanBanner()
         onBackClick()
     }
 
@@ -136,40 +144,136 @@ fun AddProductToBillScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 2. Search Field (Barcode scanner hidden per requirement 7; typing barcode matches SKU)
-                OutlinedTextField(
-                    value = uiState.searchQuery,
-                    onValueChange = { viewModel.updateSearchQuery(it) },
+                // 2. Search Field + Scan Button
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text(
-                            text = "Search name, SKU or barcode",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MutedInk,
-                            fontSize = 14.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Search",
-                            tint = InkDark
-                        )
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = InkDark,
-                        unfocusedBorderColor = InkDark,
-                        focusedContainerColor = RaisedSurface,
-                        unfocusedContainerColor = RaisedSurface,
-                        focusedTextColor = InkDark,
-                        unfocusedTextColor = InkDark,
-                        cursorColor = InkDark
-                    ),
-                    singleLine = true
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = uiState.searchQuery,
+                        onValueChange = { viewModel.updateSearchQuery(it) },
+                        modifier = Modifier.weight(1f),
+                        placeholder = {
+                            Text(
+                                text = "Search name, SKU or barcode",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MutedInk,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = "Search",
+                                tint = InkDark
+                            )
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = InkDark,
+                            unfocusedBorderColor = InkDark,
+                            focusedContainerColor = RaisedSurface,
+                            unfocusedContainerColor = RaisedSurface,
+                            focusedTextColor = InkDark,
+                            unfocusedTextColor = InkDark,
+                            cursorColor = InkDark
+                        ),
+                        singleLine = true
+                    )
+
+                    Surface(
+                        onClick = {
+                            BarcodeScannerHelper.scanProductBarcode(
+                                context = context,
+                                onScanned = { code ->
+                                    viewModel.scanBarcodeForBill(rawCode = code)
+                                },
+                                onUnavailable = { msg ->
+                                    viewModel.showScanBanner(msg)
+                                }
+                            )
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MainYellow,
+                        border = BorderStroke(2.dp, InkDark),
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.QrCodeScanner,
+                                contentDescription = "Scan barcode",
+                                tint = Color(0xFF0B1230),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Scan",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0B1230),
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                }
+
+                uiState.scanBanner?.let { banner ->
+                    Spacer(modifier = Modifier.height(10.dp))
+                    BoldCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        backgroundColor = CardWhite,
+                        borderColor = InkDark,
+                        borderWidth = 2.dp,
+                        shadowOffset = 2.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = banner.message,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = InkDark,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (banner.missingSku != null) {
+                                TextButton(
+                                    onClick = {
+                                        val sku = banner.missingSku
+                                        viewModel.clearScanBanner()
+                                        onScanAddNewProductClick(sku)
+                                    }
+                                ) {
+                                    Text(
+                                        text = "Add product",
+                                        color = MainBlue,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            IconButton(
+                                onClick = { viewModel.clearScanBanner() },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Dismiss",
+                                    tint = MutedInk,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(14.dp))
 

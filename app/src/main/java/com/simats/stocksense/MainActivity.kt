@@ -921,6 +921,12 @@ fun StockSenseAppNavigation(
                         launchSingleTop = true
                     }
                 },
+                onScanAddNewProductClick = { scannedSku ->
+                    productFormViewModel.initNewProduct(prefilledSku = scannedSku)
+                    navController.navigate("add_product") {
+                        launchSingleTop = true
+                    }
+                },
                 onSessionExpired = {
                     sessionManager.clearSession()
                     navController.navigate("login") {
@@ -938,6 +944,12 @@ fun StockSenseAppNavigation(
                 },
                 onDoneClick = {
                     navController.popBackStack()
+                },
+                onScanAddNewProductClick = { scannedSku ->
+                    productFormViewModel.initNewProduct(prefilledSku = scannedSku)
+                    navController.navigate("add_product") {
+                        launchSingleTop = true
+                    }
                 },
                 onSessionExpired = {
                     sessionManager.clearSession()
@@ -1021,6 +1033,12 @@ fun StockSenseAppNavigation(
                 onBackClick = {
                     navController.popBackStack()
                 },
+                onDuplicateProductFound = { existingId ->
+                    productDetailViewModel.loadProduct(productId = existingId)
+                    navController.navigate("product_detail") {
+                        launchSingleTop = true
+                    }
+                },
                 onSuccess = { returnedSku ->
                     inventoryViewModel.refresh()
                     if (returnedSku.isNotBlank()) {
@@ -1050,6 +1068,12 @@ fun StockSenseAppNavigation(
                 viewModel = productFormViewModel,
                 onBackClick = {
                     navController.popBackStack()
+                },
+                onDuplicateProductFound = { existingId ->
+                    productDetailViewModel.loadProduct(productId = existingId)
+                    navController.navigate("product_detail") {
+                        launchSingleTop = true
+                    }
                 },
                 onSuccess = { returnedSku ->
                     inventoryViewModel.refresh(force = true)

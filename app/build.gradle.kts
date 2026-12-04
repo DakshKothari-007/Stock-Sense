@@ -84,6 +84,7 @@ dependencies {
     implementation("io.coil-kt:coil-svg:2.7.0")
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(libs.play.services.code.scanner)
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

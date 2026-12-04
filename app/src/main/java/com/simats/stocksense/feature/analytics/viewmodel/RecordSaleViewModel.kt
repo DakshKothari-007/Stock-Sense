@@ -33,6 +33,12 @@ data class BillItem(
     val lineTotal: Double get() = quantity * unitPrice
 }
 
+data class BarcodeScanBanner(
+    val message: String,
+    val missingSku: String? = null,
+    val isMultipleMatch: Boolean = false
+)
+
 /**
  * State for Record Sale and Add Product screens.
  */
@@ -56,7 +62,8 @@ data class RecordSaleUiState(
     val searchResults: List<NetworkInventoryProduct> = emptyList(),
     val totalShopProductsCount: Int = 0,
     val isSearching: Boolean = false,
-    val searchErrorMessage: String? = null
+    val searchErrorMessage: String? = null,
+    val scanBanner: BarcodeScanBanner? = null
 ) {
     val totalItemsCount: Int get() = items.size
     val totalUnitsCount: Int get() = items.sumOf { it.quantity }
@@ -502,6 +509,84 @@ class RecordSaleViewModel(
 
     fun clearStockNoticeMessage() {
         _uiState.update { it.copy(stockNoticeMessage = null) }
+    }
+
+    fun clearScanBanner() {
+        _uiState.update { it.copy(scanBanner = null) }
+    }
+
+    fun showScanBanner(message: String, missingSku: String? = null) {
+        _uiState.update { it.copy(scanBanner = BarcodeScanBanner(message = message, missingSku = missingSku)) }
+    }
+
+    fun scanBarcodeForBill(
+        rawCode: String,
+        onMultipleMatches: () -> Unit = {}
+    ) {
+        val code = rawCode.trim()
+        if (code.isEmpty()) return
+
+        viewModelScope.launch {
+            val res = inventoryRepository.fetchProducts(search = code)
+            val candidates = res.getOrNull()?.products ?: _uiState.value.searchResults
+            val exactMatches = candidates.filter {
+                it.sku?.trim().equals(code, ignoreCase = true)
+            }
+
+            when {
+                exactMatches.isEmpty() -> {
+                    _uiState.update {
+                        it.copy(
+                            scanBanner = BarcodeScanBanner(
+                                message = "No product with this barcode.",
+                                missingSku = code
+                            )
+                        )
+                    }
+                }
+                exactMatches.size == 1 -> {
+                    val product = exactMatches.first()
+                    val pid = extractProductId(product)
+                    val stock = extractProductUnits(product)
+                    val name = product.name?.takeIf { it.isNotBlank() } ?: "Product"
+                    val existingQty = _uiState.value.items.find { it.productId == pid }?.quantity ?: 0
+
+                    when {
+                        stock <= 0 -> {
+                            _uiState.update {
+                                it.copy(scanBanner = BarcodeScanBanner(message = "$name is out of stock."))
+                            }
+                        }
+                        existingQty >= stock -> {
+                            _uiState.update {
+                                it.copy(scanBanner = BarcodeScanBanner(message = "Only $stock in stock for $name."))
+                            }
+                        }
+                        else -> {
+                            addProductToBill(product)
+                            _uiState.update {
+                                it.copy(scanBanner = BarcodeScanBanner(message = "Added: $name"))
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    _uiState.update {
+                        it.copy(
+                            searchQuery = code,
+                            selectedFilterIndex = 0,
+                            searchResults = exactMatches,
+                            scanBanner = BarcodeScanBanner(
+                                message = "Multiple products match this barcode. Pick one below.",
+                                isMultipleMatch = true
+                            )
+                        )
+                    }
+                    _searchFlow.value = code
+                    onMultipleMatches()
+                }
+            }
+        }
     }
 
     companion object {
