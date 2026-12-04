@@ -51,6 +51,7 @@ import com.simats.stocksense.feature.auth.ui.SplashScreen
 import com.simats.stocksense.feature.auth.viewmodel.AuthViewModel
 import com.simats.stocksense.feature.dashboard.ui.MainScreen
 import com.simats.stocksense.feature.dashboard.ui.NotificationsScreen
+import com.simats.stocksense.feature.dashboard.ui.HelpSupportScreen
 import com.simats.stocksense.feature.dashboard.ui.SettingsScreen
 import com.simats.stocksense.feature.dashboard.viewmodel.MainViewModel
 import com.simats.stocksense.feature.inventory.ui.AddProductScreen
@@ -497,6 +498,31 @@ fun StockSenseAppNavigation(
                         launchSingleTop = true
                     }
                 },
+                onResetPassword = { email, newPass, confirmPass, cb ->
+                    authViewModel.resetPassword(
+                        email = email,
+                        newPassword = newPass,
+                        confirmPassword = confirmPass,
+                        expectedAccountEmail = mainViewModel.uiState.value.storeProfile.email,
+                        onError = { err -> cb(false, err) },
+                        onSuccess = {
+                            cb(true, null)
+                            android.widget.Toast.makeText(
+                                context,
+                                "Password updated",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                            authViewModel.logout {
+                                navController.navigate("login") {
+                                    popUpTo(0) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                                mainViewModel.clearUserData()
+                                mainViewModel.selectTab(0)
+                            }
+                        }
+                    )
+                },
                 onSignOutClick = {
                     authViewModel.logout {
                         navController.navigate("signout") {
@@ -562,6 +588,11 @@ fun StockSenseAppNavigation(
                         launchSingleTop = true
                     }
                 },
+                onHelpSupportClick = {
+                    navController.navigate("help_support") {
+                        launchSingleTop = true
+                    }
+                },
                 onBackClick = {
                     navController.popBackStack()
                 },
@@ -569,6 +600,18 @@ fun StockSenseAppNavigation(
                     sessionManager.clearSession()
                     navController.navigate("login") {
                         popUpTo(0) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+        composable("help_support") {
+            HelpSupportScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onAskDukaanMitraClick = {
+                    navController.navigate("ai_chat") {
                         launchSingleTop = true
                     }
                 }

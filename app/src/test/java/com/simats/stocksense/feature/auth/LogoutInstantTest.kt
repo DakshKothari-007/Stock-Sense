@@ -106,7 +106,7 @@ class LogoutInstantTest {
         override suspend fun updateShop(request: UpdateShopRequest): Response<ProfileResponse> = error("unused")
         override suspend fun updateAvatar(request: AvatarCode): Response<ProfileResponse> = error("unused")
         override suspend fun removeAvatar(): Response<ProfileResponse> = error("unused")
-        override suspend fun changePassword(request: ChangePasswordRequest): Response<BaseResponse> = error("unused")
+        override suspend fun resetPassword(request: ResetPasswordRequest): Response<BaseResponse> = error("unused")
         override suspend fun deleteAccount(request: DeleteAccountRequest): Response<BaseResponse> = error("unused")
     }
 

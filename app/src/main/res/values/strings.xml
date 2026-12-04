@@ -1,3 +1,52 @@
 <resources>
     <string name="app_name">Stock Sense</string>
+
+    <!-- Help & Support -->
+    <string name="help_support_title">Help &amp; Support</string>
+    <string name="help_support_subtitle">FAQs, AI help and contact options</string>
+    <string name="help_support_settings_subtitle">FAQs, Ask Dukaan Mitra and contact options</string>
+    <string name="help_support_open">Open →</string>
+
+    <string name="help_ask_dukaan_mitra_title">Ask Dukaan Mitra</string>
+    <string name="help_ask_dukaan_mitra_desc">Get instant answers about your stock, sales, reorders and app features.</string>
+    <string name="help_ask_dukaan_mitra_cta">Open chat</string>
+
+    <string name="help_faq_section_title">FREQUENTLY ASKED QUESTIONS</string>
+
+    <string name="faq_q_add_product">How do I add a product?</string>
+    <string name="faq_a_add_product">Open the Inventory tab and tap Add product. Enter the product name, selling price and units in stock (plus optional SKU, category or icon), then tap Save.</string>
+
+    <string name="faq_q_record_sale">How do I record a sale?</string>
+    <string name="faq_a_record_sale">Tap Record sale from Home or Sales analytics. Search or tap Add product to add items, adjust quantities, then tap Save sale to deduct stock and create a bill receipt.</string>
+
+    <string name="faq_q_import_csv">How do I import products from a CSV file?</string>
+    <string name="faq_a_import_csv">Open Import data from Home or Inventory. Upload your CSV or Excel file, review the column mapping and validation checks, then confirm to import your products.</string>
+
+    <string name="faq_q_export_products">How do I export my products?</string>
+    <string name="faq_a_export_products">Go to Settings and tap Export products to CSV in the Inventory section. Enter a file name and confirm to save or share the CSV file.</string>
+
+    <string name="faq_q_insights_meaning">What do the Reorder, Slow-moving and Bundle insights mean?</string>
+    <string name="faq_a_insights_meaning">Reorder highlights low-stock items using your sales velocity and lead, safety and cover days. Slow-moving finds items with low recent sales. Bundle insights show product pairs frequently bought together.</string>
+
+    <string name="faq_q_accept_recommendation">What happens when I tap Accept on a recommendation?</string>
+    <string name="faq_a_accept_recommendation">Accepting a slow-moving item hides it from Insights for 14 days and offers an Apply suggested price button to review and save in Edit Product. Accepting a product pair creates an active Bundle Offer.</string>
+
+    <string name="faq_q_bundle_billing">How do bundle offers work at billing?</string>
+    <string name="faq_a_bundle_billing">When a bill in Record sale includes at least 1 unit of both products in an active bundle offer, the discount is previewed automatically and applied by the server when you save. You can manage offers in Bundle Offers.</string>
+
+    <string name="faq_q_change_avatar">How do I change my avatar?</string>
+    <string name="faq_a_change_avatar">Open Profile or Settings and tap your avatar or Customize avatar. Pick a style and customize features, then tap Save.</string>
+
+    <string name="faq_q_reset_password">How do I reset my password?</string>
+    <string name="faq_a_reset_password">On the Login screen, tap Forgot password and enter your registered email and new password. If you are already signed in, open Profile and tap Change password.</string>
+
+    <string name="faq_q_delete_account">How do I delete my account and my data?</string>
+    <string name="faq_a_delete_account">Open Profile and tap Delete account. Enter your current password, type DELETE to confirm, and tap Delete permanently to remove your shop account and all store data.</string>
+
+    <string name="help_contact_section_title">CONTACT SUPPORT</string>
+    <string name="help_email_support">Email support</string>
+    <string name="help_report_problem">Report a problem</string>
+    <string name="help_report_subject">StockSense problem report</string>
+    <string name="help_no_mail_app">No email app found on this device.</string>
+    <string name="help_app_version_format">App version %1$s</string>
 </resources>

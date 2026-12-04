@@ -8,7 +8,6 @@ import com.simats.stocksense.core.network.NetworkClient
 import com.simats.stocksense.core.network.SessionManager
 import com.simats.stocksense.core.network.TokenStore
 import com.simats.stocksense.data.model.BaseResponse
-import com.simats.stocksense.data.model.ChangePasswordRequest
 import com.simats.stocksense.data.model.StoreProfile
 import com.simats.stocksense.data.model.UpdateProfileRequest
 import com.simats.stocksense.data.model.UpdateShopRequest
@@ -232,48 +231,6 @@ class ProfileRepository(
                     sessionManager?.saveStoreProfile(updated, userId)
                     Result.success(updated)
                 }
-            } else {
-                val err = parseHttpError(response.code(), response.errorBody()?.string())
-                Result.failure(Exception(err))
-            }
-        } catch (e: Throwable) {
-            Result.failure(Exception(parseNetworkException(e)))
-        }
-    }
-
-    /**
-     * Changes password via POST auth/change_password.php.
-     */
-    suspend fun changePassword(
-        currentPass: String,
-        newPass: String,
-        confirmPass: String
-    ): Result<String> = withContext(Dispatchers.IO) {
-        if (currentPass.isEmpty()) {
-            return@withContext Result.failure(Exception("Current password is required."))
-        }
-        if (newPass.length < 8) {
-            return@withContext Result.failure(Exception("New password must be at least 8 characters long."))
-        }
-        if (newPass != confirmPass) {
-            return@withContext Result.failure(Exception("Passwords do not match."))
-        }
-        if (newPass == currentPass) {
-            return@withContext Result.failure(Exception("New password must be different from current password."))
-        }
-
-        try {
-            val response = apiService.changePassword(
-                ChangePasswordRequest(
-                    currentPassword = currentPass,
-                    newPassword = newPass,
-                    confirmPassword = confirmPass
-                )
-            )
-
-            if (response.isSuccessful) {
-                val msg = response.body()?.message ?: "Password changed successfully."
-                Result.success(msg)
             } else {
                 val err = parseHttpError(response.code(), response.errorBody()?.string())
                 Result.failure(Exception(err))

@@ -47,6 +47,7 @@ fun MainScreen(
     onAddProductClick: () -> Unit = {},
     onAvatarClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
+    onResetPassword: (String, String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, _, cb -> cb(true, null) },
     onSignOutClick: () -> Unit = {},
     onDeleteAccountClick: () -> Unit = {},
     onAiChatClick: () -> Unit = {},
@@ -153,9 +154,7 @@ fun MainScreen(
                                     onUpdateProfile = { name, email, cb ->
                                         viewModel.updateUserProfile(name, email, cb)
                                     },
-                                    onChangePassword = { cur, new, conf, cb ->
-                                        viewModel.changePassword(cur, new, conf, cb)
-                                    },
+                                    onResetPassword = onResetPassword,
                                     onAvatarClick = onAvatarClick,
                                     onSettingsClick = onSettingsClick,
                                     onSignOutClick = onSignOutClick,

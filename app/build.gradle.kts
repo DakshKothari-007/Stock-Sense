@@ -19,6 +19,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "DICEBEAR_BASE_URL", "\"https://api.dicebear.com/10.x\"")
+        buildConfigField("String", "SUPPORT_EMAIL", "\"\"")
     }
 
     buildTypes {

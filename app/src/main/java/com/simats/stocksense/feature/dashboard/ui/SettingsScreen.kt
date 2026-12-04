@@ -44,6 +44,7 @@ import com.simats.stocksense.feature.dashboard.viewmodel.SettingsViewModel
 fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(),
     onAvatarClick: () -> Unit = {},
+    onHelpSupportClick: () -> Unit = {},
     onBackClick: () -> Unit = {},
     onSessionExpired: () -> Unit = {}
 ) {
@@ -618,6 +619,38 @@ fun SettingsScreen(
                                     value = "Avatars by DiceBear. Open Peeps by Pablo Stanley (CC0).\nMicah by Micah Lanier (CC BY 4.0).\nPersonas by Draftbit (CC BY 4.0).",
                                     maxLines = 6
                                 )
+
+                                HorizontalDivider(color = InkDark.copy(alpha = 0.15f), thickness = 1.dp)
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(onClick = onHelpSupportClick)
+                                        .padding(vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            androidx.compose.ui.res.stringResource(com.simats.stocksense.R.string.help_support_title),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = InkDark
+                                        )
+                                        Text(
+                                            androidx.compose.ui.res.stringResource(com.simats.stocksense.R.string.help_support_settings_subtitle),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MutedInk,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    Text(
+                                        androidx.compose.ui.res.stringResource(com.simats.stocksense.R.string.help_support_open),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MainBlue,
+                                        fontWeight = FontWeight.Black
+                                    )
+                                }
 
                                 HorizontalDivider(color = InkDark.copy(alpha = 0.15f), thickness = 1.dp)
 

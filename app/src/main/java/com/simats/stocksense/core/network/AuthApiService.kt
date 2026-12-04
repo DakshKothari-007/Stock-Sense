@@ -2,11 +2,11 @@ package com.simats.stocksense.core.network
 
 import com.simats.stocksense.core.avatar.AvatarCode
 import com.simats.stocksense.data.model.BaseResponse
-import com.simats.stocksense.data.model.ChangePasswordRequest
 import com.simats.stocksense.data.model.DeleteAccountRequest
 import com.simats.stocksense.data.model.LoginRequest
 import com.simats.stocksense.data.model.LoginResponse
 import com.simats.stocksense.data.model.ProfileResponse
+import com.simats.stocksense.data.model.ResetPasswordRequest
 import com.simats.stocksense.data.model.SignUpRequest
 import com.simats.stocksense.data.model.SignUpResponse
 import com.simats.stocksense.data.model.UpdateProfileRequest
@@ -62,9 +62,9 @@ interface AuthApiService {
     @POST("auth/remove_avatar.php")
     suspend fun removeAvatar(): Response<ProfileResponse>
 
-    @POST("auth/change_password.php")
-    suspend fun changePassword(
-        @Body request: ChangePasswordRequest
+    @POST("auth/reset_password.php")
+    suspend fun resetPassword(
+        @Body request: ResetPasswordRequest
     ): Response<BaseResponse>
 
     @POST("auth/delete_account.php")

@@ -57,6 +57,7 @@ data class SignUpUiState(
 
 data class ForgotPasswordUiState(
     val email: String = "",
+    val isLoading: Boolean = false,
     val isSubmitted: Boolean = false,
     val errorMessage: String? = null
 )
@@ -424,6 +425,85 @@ class AuthViewModel(
             _forgotPasswordState.update { it.copy(isSubmitted = true, errorMessage = null) }
         } else {
             _forgotPasswordState.update { it.copy(errorMessage = "Please enter a valid email address.") }
+        }
+    }
+
+    fun clearForgotPasswordState() {
+        _forgotPasswordState.value = ForgotPasswordUiState()
+    }
+
+    fun resetPassword(
+        email: String,
+        newPassword: String,
+        confirmPassword: String,
+        expectedAccountEmail: String? = null,
+        onError: (String) -> Unit = {},
+        onSuccess: () -> Unit
+    ) {
+        if (_forgotPasswordState.value.isLoading) return
+
+        val trimmedEmail = email.trim().lowercase()
+        if (trimmedEmail.isBlank() || newPassword.isBlank() || confirmPassword.isBlank()) {
+            val msg = "Please fill in all fields."
+            _forgotPasswordState.update { it.copy(errorMessage = msg) }
+            onError(msg)
+            return
+        }
+
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
+            val msg = "Please enter a valid email address."
+            _forgotPasswordState.update { it.copy(errorMessage = msg) }
+            onError(msg)
+            return
+        }
+
+        if (!expectedAccountEmail.isNullOrBlank() &&
+            !trimmedEmail.equals(expectedAccountEmail.trim(), ignoreCase = true)
+        ) {
+            val msg = "This email does not match your account."
+            _forgotPasswordState.update { it.copy(errorMessage = msg) }
+            onError(msg)
+            return
+        }
+
+        if (newPassword.length < 8) {
+            val msg = "Password must be at least 8 characters."
+            _forgotPasswordState.update { it.copy(errorMessage = msg) }
+            onError(msg)
+            return
+        }
+
+        if (newPassword != confirmPassword) {
+            val msg = "Passwords do not match."
+            _forgotPasswordState.update { it.copy(errorMessage = msg) }
+            onError(msg)
+            return
+        }
+
+        _forgotPasswordState.update { it.copy(isLoading = true, errorMessage = null, isSubmitted = false) }
+        viewModelScope.launch {
+            val result = authRepository.resetPassword(
+                email = trimmedEmail,
+                newPassword = newPassword,
+                confirmPassword = confirmPassword
+            )
+            result.fold(
+                onSuccess = {
+                    _forgotPasswordState.update { it.copy(isLoading = false, isSubmitted = true, errorMessage = null) }
+                    onSuccess()
+                },
+                onFailure = { err ->
+                    val msg = err.message ?: "Unable to update password. Please try again."
+                    _forgotPasswordState.update {
+                        it.copy(
+                            isLoading = false,
+                            isSubmitted = false,
+                            errorMessage = msg
+                        )
+                    }
+                    onError(msg)
+                }
+            )
         }
     }
 

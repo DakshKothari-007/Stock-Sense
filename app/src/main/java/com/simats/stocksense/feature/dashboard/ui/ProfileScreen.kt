@@ -54,7 +54,7 @@ fun ProfileContent(
     onUserNameChange: (String) -> Unit = {},
     onEmailChange: (String) -> Unit = {},
     onUpdateProfile: (String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, cb -> cb(true, null) },
-    onChangePassword: (String, String, String, (Boolean, String) -> Unit) -> Unit = { _, _, _, cb -> cb(true, "Password changed successfully") },
+    onResetPassword: (String, String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, _, cb -> cb(true, null) },
     onAvatarClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
@@ -93,11 +93,10 @@ fun ProfileContent(
 
     var showChangePasswordDialog by remember { mutableStateOf(false) }
 
-    var currentPasswordInput by remember { mutableStateOf("") }
+    var passwordEmailInput by remember(storeProfile.email) { mutableStateOf(storeProfile.email) }
     var newPasswordInput by remember { mutableStateOf("") }
     var confirmPasswordInput by remember { mutableStateOf("") }
 
-    var currentPasswordVisible by remember { mutableStateOf(false) }
     var newPasswordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
 
@@ -105,10 +104,7 @@ fun ProfileContent(
     var passwordErrorMessage by remember { mutableStateOf<String?>(null) }
     var passwordSuccessMessage by remember { mutableStateOf<String?>(null) }
 
-    val isCurrentPasswordValid = currentPasswordInput.isNotEmpty()
-    val isNewPasswordValid = newPasswordInput.length >= 8
     val isConfirmPasswordValid = newPasswordInput == confirmPasswordInput
-    val isChangePasswordEnabled = isCurrentPasswordValid && isNewPasswordValid && isConfirmPasswordValid
     val showMismatchError = confirmPasswordInput.isNotEmpty() && !isConfirmPasswordValid
 
     LaunchedEffect(storeProfile.name, storeProfile.location, storeProfile.storeType) {
@@ -455,10 +451,13 @@ fun ProfileContent(
     if (showChangePasswordDialog) {
         AlertDialog(
             onDismissRequest = {
-                showChangePasswordDialog = false
-                currentPasswordInput = ""
-                newPasswordInput = ""
-                confirmPasswordInput = ""
+                if (!isChangingPassword) {
+                    showChangePasswordDialog = false
+                    passwordErrorMessage = null
+                    passwordEmailInput = storeProfile.email
+                    newPasswordInput = ""
+                    confirmPasswordInput = ""
+                }
             },
             modifier = Modifier
                 .widthIn(max = 560.dp)
@@ -478,20 +477,22 @@ fun ProfileContent(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Update your password to keep your account secure.",
+                        text = "Confirm your account email and choose a new password. You will be signed out to log in again.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MutedInk,
                         fontSize = 12.sp
                     )
 
-                    // Current Password
+                    // Email Address
                     OutlinedTextField(
-                        value = currentPasswordInput,
-                        onValueChange = { currentPasswordInput = it },
-                        label = { Text("Current password", fontSize = 12.sp) },
+                        value = passwordEmailInput,
+                        onValueChange = {
+                            passwordEmailInput = it
+                            passwordErrorMessage = null
+                        },
+                        label = { Text("Email address", fontSize = 12.sp) },
                         singleLine = true,
-                        visualTransformation = if (currentPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -501,38 +502,7 @@ fun ProfileContent(
                             unfocusedContainerColor = RaisedSurface,
                             focusedTextColor = InkDark,
                             unfocusedTextColor = InkDark
-                        ),
-                        trailingIcon = {
-                            IconButton(onClick = { currentPasswordVisible = !currentPasswordVisible }) {
-                                Canvas(modifier = Modifier.size(18.dp)) {
-                                    val w = size.width
-                                    val h = size.height
-                                    val eyePath = Path().apply {
-                                        moveTo(0f, h * 0.5f)
-                                        quadraticTo(w * 0.5f, 0f, w, h * 0.5f)
-                                        quadraticTo(w * 0.5f, h, 0f, h * 0.5f)
-                                    }
-                                    drawPath(
-                                        path = eyePath,
-                                        color = InkDark,
-                                        style = Stroke(width = 1.5.dp.toPx())
-                                    )
-                                    drawCircle(
-                                        color = InkDark,
-                                        radius = w * 0.18f,
-                                        center = Offset(w * 0.5f, h * 0.5f)
-                                    )
-                                    if (!currentPasswordVisible) {
-                                        drawLine(
-                                            color = InkDark,
-                                            start = Offset(w * 0.15f, h * 0.15f),
-                                            end = Offset(w * 0.85f, h * 0.85f),
-                                            strokeWidth = 1.8.dp.toPx()
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        )
                     )
 
                     // New Password
@@ -663,26 +633,26 @@ fun ProfileContent(
                 BoldButton(
                     text = "Update Password",
                     onClick = {
+                        if (isChangingPassword) return@BoldButton
                         isChangingPassword = true
                         passwordErrorMessage = null
-                        onChangePassword(
-                            currentPasswordInput,
+                        onResetPassword(
+                            passwordEmailInput,
                             newPasswordInput,
                             confirmPasswordInput
-                        ) { success, msg ->
+                        ) { success, err ->
                             isChangingPassword = false
                             if (success) {
-                                passwordSuccessMessage = msg
                                 showChangePasswordDialog = false
-                                currentPasswordInput = ""
+                                passwordEmailInput = storeProfile.email
                                 newPasswordInput = ""
                                 confirmPasswordInput = ""
                             } else {
-                                passwordErrorMessage = msg
+                                passwordErrorMessage = err ?: "Unable to update password."
                             }
                         }
                     },
-                    enabled = isChangePasswordEnabled && !isChangingPassword,
+                    enabled = !isChangingPassword,
                     isLoading = isChangingPassword,
                     isPrimary = true
                 )
@@ -694,10 +664,11 @@ fun ProfileContent(
                         showChangePasswordDialog = false
                         passwordErrorMessage = null
                         isChangingPassword = false
-                        currentPasswordInput = ""
+                        passwordEmailInput = storeProfile.email
                         newPasswordInput = ""
                         confirmPasswordInput = ""
                     },
+                    enabled = !isChangingPassword,
                     isPrimary = false
                 )
             },

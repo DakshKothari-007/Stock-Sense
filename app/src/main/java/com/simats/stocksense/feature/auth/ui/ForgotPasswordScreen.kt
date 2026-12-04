@@ -37,27 +37,21 @@ import com.simats.stocksense.core.theme.*
 import com.simats.stocksense.core.util.ResponsiveContainer
 import com.simats.stocksense.core.util.SecureScreenInReleaseEffect
 import com.simats.stocksense.core.util.rememberWindowSizeInfo
+import com.simats.stocksense.feature.auth.viewmodel.AuthViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
-
-// Placeholder function for backend integration
-fun resetPassword(
-    email: String,
-    newPassword: String,
-    onDone: () -> Unit,
-) {
-    if (email.isNotEmpty() && newPassword.isNotEmpty()) {
-        onDone()
-    } else {
-        onDone()
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForgotPasswordScreen(
-    onBackToLoginClick: () -> Unit = {}
+    onBackToLoginClick: () -> Unit = {},
+    authViewModel: AuthViewModel = viewModel()
 ) {
     SecureScreenInReleaseEffect()
+    val uiState by authViewModel.forgotPasswordState.collectAsState()
+    LaunchedEffect(Unit) {
+        authViewModel.clearForgotPasswordState()
+    }
     var email by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -348,6 +342,15 @@ fun ForgotPasswordScreen(
                         fontSize = 12.sp
                     )
                 }
+                if (!uiState.errorMessage.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = uiState.errorMessage ?: "",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 12.sp
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(28.dp))
@@ -359,14 +362,19 @@ fun ForgotPasswordScreen(
             ) {
                 BoldButton(
                     onClick = {
-                        resetPassword(email, newPassword) {
+                        authViewModel.resetPassword(
+                            email = email,
+                            newPassword = newPassword,
+                            confirmPassword = confirmPassword
+                        ) {
                             scope.launch {
                                 snackbarHostState.showSnackbar("Password updated")
                                 onBackToLoginClick()
                             }
                         }
                     },
-                    enabled = isResetEnabled,
+                    enabled = isResetEnabled && !uiState.isLoading,
+                    isLoading = uiState.isLoading,
                     modifier = Modifier.fillMaxWidth(),
                     isPrimary = true
                 ) {

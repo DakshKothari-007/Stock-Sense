@@ -231,28 +231,6 @@ class MainViewModel(
     }
 
     /**
-     * Changes password via POST auth/change_password.php.
-     */
-    fun changePassword(
-        currentPass: String,
-        newPass: String,
-        confirmPass: String,
-        onResult: (Boolean, String) -> Unit
-    ) {
-        viewModelScope.launch {
-            val result = profileRepository.changePassword(currentPass, newPass, confirmPass)
-            result.fold(
-                onSuccess = { msg ->
-                    onResult(true, msg)
-                },
-                onFailure = { err ->
-                    onResult(false, err.message ?: "Failed to change password.")
-                }
-            )
-        }
-    }
-
-    /**
      * Logs out the user immediately:
      * 1. Reads the saved token and clears local session synchronously.
      * 2. Calls onComplete() immediately so navigation happens without waiting or Home-tab flash.

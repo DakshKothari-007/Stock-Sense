@@ -269,6 +269,39 @@ class AuthRepository(
         return email.isNotBlank() && email.contains("@")
     }
 
+    suspend fun resetPassword(
+        email: String,
+        newPassword: String,
+        confirmPassword: String
+    ): Result<BaseResponse> = withContext(Dispatchers.IO) {
+        try {
+            val response = apiService.resetPassword(
+                com.simats.stocksense.data.model.ResetPasswordRequest(
+                    email = email.trim().lowercase(),
+                    newPassword = newPassword,
+                    confirmPassword = confirmPassword
+                )
+            )
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body != null && (body.status == true || body.success == true)) {
+                    Result.success(body)
+                } else {
+                    Result.failure(Exception("Unable to update password. Please check your details and try again."))
+                }
+            } else {
+                val msg = when (response.code()) {
+                    429 -> "Too many attempts, try again later"
+                    404 -> "Unable to update password. Please check your details and try again."
+                    else -> parseHttpError(response.code(), response.errorBody()?.string())
+                }
+                Result.failure(Exception(msg))
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception(parseNetworkException(e)))
+        }
+    }
+
     /**
      * Executes account deletion against auth/delete_account.php.
      * On 200, clears session and tokens.

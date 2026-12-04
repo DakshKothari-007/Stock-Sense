@@ -123,12 +123,12 @@ data class UpdateShopRequest(
 )
 
 /**
- * Request payload for POST auth/change_password.php
+ * Request payload for POST auth/reset_password.php
  */
-data class ChangePasswordRequest(
-    @SerializedName("current_password") val currentPassword: String,
+data class ResetPasswordRequest(
+    @SerializedName("email") val email: String,
     @SerializedName("new_password") val newPassword: String,
-    @SerializedName("confirm_password") val confirmPassword: String? = null
+    @SerializedName("confirm_password") val confirmPassword: String
 )
 
 /**

@@ -54,12 +54,5 @@ data class SettingsInventoryData(
     @SerializedName("slow_moving_threshold_days") val slowMovingThresholdDays: Int? = 60
 )
 
-/**
- * Request payload for settings/change_password.php.
- */
-data class ChangePasswordSettingsRequest(
-    @SerializedName("current_password") val currentPassword: String,
-    @SerializedName("new_password") val newPassword: String,
-    @SerializedName("confirm_password") val confirmPassword: String? = null
-)
+
 

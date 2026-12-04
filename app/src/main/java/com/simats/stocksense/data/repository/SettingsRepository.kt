@@ -4,7 +4,6 @@ import com.google.gson.Gson
 import com.simats.stocksense.core.avatar.AvatarCatalog
 import com.simats.stocksense.core.network.NetworkClient
 import com.simats.stocksense.core.network.SettingsApiService
-import com.simats.stocksense.data.model.ChangePasswordSettingsRequest
 import com.simats.stocksense.data.model.SettingsData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -71,24 +70,6 @@ class SettingsRepository(
                     Result.success(body.data)
                 } else {
                     Result.failure(Exception(body?.message?.ifBlank { "Failed to reset settings." } ?: "Failed to reset settings."))
-                }
-            } else {
-                handleHttpError(response.code(), response.errorBody()?.string())
-            }
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    suspend fun changePassword(request: ChangePasswordSettingsRequest): Result<String> = withContext(Dispatchers.IO) {
-        try {
-            val response = apiService.changePassword(request)
-            if (response.isSuccessful) {
-                val body = response.body()
-                if (body != null && body.status == true) {
-                    Result.success(body.message ?: "Password changed successfully. All other active sessions have been logged out.")
-                } else {
-                    Result.failure(Exception(body?.message ?: "Failed to change password."))
                 }
             } else {
                 handleHttpError(response.code(), response.errorBody()?.string())

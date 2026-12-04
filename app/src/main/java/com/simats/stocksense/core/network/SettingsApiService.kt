@@ -1,6 +1,5 @@
 package com.simats.stocksense.core.network
 
-import com.simats.stocksense.data.model.ChangePasswordSettingsRequest
 import com.simats.stocksense.data.model.SettingsResponse
 import retrofit2.Response
 import retrofit2.http.Body
@@ -23,11 +22,6 @@ interface SettingsApiService {
     @POST("settings/reset_defaults.php")
     suspend fun resetDefaults(
         @Body emptyBody: Map<String, String> = emptyMap()
-    ): Response<SettingsResponse>
-
-    @POST("settings/change_password.php")
-    suspend fun changePassword(
-        @Body request: ChangePasswordSettingsRequest
     ): Response<SettingsResponse>
 }
 
