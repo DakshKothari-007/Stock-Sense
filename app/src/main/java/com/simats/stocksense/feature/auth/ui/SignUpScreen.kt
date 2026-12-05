@@ -188,31 +188,18 @@ fun SignUpScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 3. Location Input Field
+            // 3. Location Input Field (optional)
             Text(
-                text = "Location",
+                text = "Location (Optional)",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 12.sp
             )
             Spacer(modifier = Modifier.height(6.dp))
-            OutlinedTextField(
+            com.simats.stocksense.core.location.ShopLocationFieldWithPicker(
                 value = signUpState.location,
-                onValueChange = { viewModel.updateSignUpLocation(it) },
-                placeholder = { Text("e.g. Indiranagar, Bengaluru", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), fontSize = 14.sp) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = CardWhite,
-                    unfocusedContainerColor = CardWhite,
-                    focusedBorderColor = InkDark,
-                    unfocusedBorderColor = InkDark,
-                    focusedTextColor = InkDark,
-                    unfocusedTextColor = InkDark,
-                    cursorColor = InkDark
-                ),
-                singleLine = true
+                onValueChange = { viewModel.updateSignUpLocation(it) }
             )
 
             Spacer(modifier = Modifier.height(14.dp))

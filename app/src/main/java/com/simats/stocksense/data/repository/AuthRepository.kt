@@ -188,7 +188,7 @@ class AuthRepository(
                             name = shopName.trim(),
                             ownerName = fullName.trim(),
                             email = normalizedEmail,
-                            location = location.trim().ifEmpty { "Bengaluru" },
+                            location = location.trim(),
                             storeType = storeType.trim().ifEmpty { "Neighbourhood supermarket" },
                             currency = currency.trim().ifEmpty { "INR (₹)" }
                         )

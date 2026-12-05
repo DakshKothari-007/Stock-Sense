@@ -169,25 +169,14 @@ fun ProfileContent(
                         )
                     )
 
-                    OutlinedTextField(
+                    com.simats.stocksense.core.location.ShopLocationFieldWithPicker(
                         value = locationInput,
                         onValueChange = {
                             if (it.length <= 255) locationInput = it
                             shopDialogErrorMessage = null
                         },
-                        label = { Text("Location") },
-                        placeholder = { Text("e.g. Indiranagar, Bengaluru") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = InkDark,
-                            unfocusedBorderColor = InkDark,
-                            focusedContainerColor = RaisedSurface,
-                            unfocusedContainerColor = RaisedSurface,
-                            focusedTextColor = InkDark,
-                            unfocusedTextColor = InkDark
-                        )
+                        label = "Location (Optional)",
+                        containerColor = RaisedSurface
                     )
 
                     ExposedDropdownMenuBox(
@@ -1098,6 +1087,22 @@ fun ProfileContent(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                    } else {
+                                        Text(
+                                            text = "Not set · Add location",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MainBlue,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.clickable {
+                                                shopNameInput = storeProfile.name
+                                                locationInput = ""
+                                                storeTypeInput = storeProfile.storeType
+                                                gstinInput = storeProfile.gstin.orEmpty()
+                                                shopDialogErrorMessage = null
+                                                showEditShopDialog = true
+                                            }
+                                        )
                                     }
                                 }
                             }
@@ -1167,6 +1172,22 @@ fun ProfileContent(
                                             fontSize = 12.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
+                                        )
+                                    } else {
+                                        Text(
+                                            text = "Not set · Add location",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MainBlue,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.clickable {
+                                                shopNameInput = storeProfile.name
+                                                locationInput = ""
+                                                storeTypeInput = storeProfile.storeType
+                                                gstinInput = storeProfile.gstin.orEmpty()
+                                                shopDialogErrorMessage = null
+                                                showEditShopDialog = true
+                                            }
                                         )
                                     }
                                 }

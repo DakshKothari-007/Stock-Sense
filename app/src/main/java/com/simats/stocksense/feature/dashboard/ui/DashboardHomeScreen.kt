@@ -316,7 +316,7 @@ fun DashboardHomeContent(
     onImportClick: () -> Unit = {}
 ) {
     val storeName = data.store?.name?.takeIf { it.isNotBlank() } ?: "—"
-    val storeLocation = data.store?.location?.takeIf { it.isNotBlank() } ?: "—"
+    val storeLocation = data.store?.location?.trim()?.takeIf { it.isNotBlank() }
     val todayHeaderDate = NumberFormatUtil.formatCurrentHeaderDate()
 
     val totalActiveProducts = data.inventory?.totalActiveProducts ?: 0
@@ -358,15 +358,19 @@ fun DashboardHomeContent(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = if (todayHeaderDate.isNotEmpty()) "$storeLocation · $todayHeaderDate" else storeLocation,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MutedInk,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        val subtitleText = listOfNotNull(storeLocation, todayHeaderDate.takeIf { it.isNotEmpty() })
+                            .joinToString(" · ")
+                        if (subtitleText.isNotEmpty()) {
+                            Text(
+                                text = subtitleText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MutedInk,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
 

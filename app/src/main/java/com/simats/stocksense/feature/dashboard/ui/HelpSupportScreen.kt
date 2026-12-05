@@ -66,7 +66,8 @@ private val FAQ_ITEMS = listOf(
     FaqEntry(R.string.faq_q_bundle_billing, R.string.faq_a_bundle_billing),
     FaqEntry(R.string.faq_q_change_avatar, R.string.faq_a_change_avatar),
     FaqEntry(R.string.faq_q_reset_password, R.string.faq_a_reset_password),
-    FaqEntry(R.string.faq_q_delete_account, R.string.faq_a_delete_account)
+    FaqEntry(R.string.faq_q_delete_account, R.string.faq_a_delete_account),
+    FaqEntry(R.string.faq_q_shop_location, R.string.faq_a_shop_location)
 )
 
 private val PastelDarkInk = Color(0xFF0B1230)

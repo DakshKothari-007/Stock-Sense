@@ -42,6 +42,8 @@
 
     <string name="faq_q_delete_account">How do I delete my account and my data?</string>
     <string name="faq_a_delete_account">Open Profile and tap Delete account. Enter your current password, type DELETE to confirm, and tap Delete permanently to remove your shop account and all store data.</string>
+    <string name="faq_q_shop_location">How does shop location work?</string>
+    <string name="faq_a_shop_location">Shop location is optional, asked only on request when you tap Use my current location, and only the area and city text is saved.</string>
 
     <string name="help_contact_section_title">CONTACT SUPPORT</string>
     <string name="help_email_support">Email support</string>
