@@ -111,26 +111,41 @@ object ReceiptFormatter {
      */
     fun formatPlainTextBill(bill: BillReceiptData): String {
         val sb = StringBuilder()
-        sb.appendLine("🧾 *RECEIPT*")
-        sb.appendLine("*${bill.shopName}*")
-        if (!bill.gstin.isNullOrBlank()) {
-            sb.appendLine("GSTIN: ${bill.gstin}")
+        val shopTitle = bill.shopName.ifBlank { "StockSense Store" }.uppercase()
+        val subtotal = if (bill.bundleDiscount > 0.0) bill.totalAmount + bill.bundleDiscount else bill.totalAmount
+        val billedBy = bill.billedBy?.takeIf { it.isNotBlank() } ?: "Owner"
+
+        sb.appendLine(shopTitle)
+        if (!bill.location.isNullOrBlank()) {
+            sb.appendLine(bill.location.trim())
         }
+        if (!bill.gstin.isNullOrBlank()) {
+            sb.appendLine("GSTIN: ${bill.gstin.trim()}")
+        }
+        sb.appendLine("--------------------------------")
         sb.appendLine("Bill No: ${bill.billNo}")
         sb.appendLine("Date: ${bill.dateFormatted}")
-        sb.appendLine("────────────────────────────")
+        sb.appendLine("Billed by: $billedBy")
+        sb.appendLine("--------------------------------")
+        sb.appendLine("ITEM   QTY   RATE   AMOUNT")
+        sb.appendLine("--------------------------------")
         bill.items.forEach { item ->
             sb.appendLine(item.name)
-            sb.appendLine("   ${item.quantity} × ${formatAmount(item.unitPrice)} = ${formatAmount(item.lineTotal)}")
+            sb.appendLine("  ${item.quantity} x ${formatAmount(item.unitPrice)} = ${formatAmount(item.lineTotal)}")
         }
-        sb.appendLine("────────────────────────────")
+        sb.appendLine("--------------------------------")
+        sb.appendLine("Sub total: ${formatAmount(subtotal)}")
         if (bill.bundleDiscount > 0.0) {
-            sb.appendLine("Bundle offer: -${formatAmount(bill.bundleDiscount)}")
+            sb.appendLine("Bundle discount: -${formatAmount(bill.bundleDiscount)}")
         }
-        sb.appendLine("*TOTAL: ${formatAmount(bill.totalAmount)}*")
-        sb.appendLine("Items: ${bill.items.size} | Units: ${bill.totalQuantity}")
-        sb.appendLine("────────────────────────────")
-        sb.appendLine(bill.thankYouMessage)
+        sb.appendLine("--------------------------------")
+        sb.appendLine("TOTAL: ${formatAmount(bill.totalAmount)}")
+        if (bill.bundleDiscount > 0.0) {
+            sb.appendLine("YOU SAVED ${formatAmount(bill.bundleDiscount)}")
+        }
+        sb.appendLine("--------------------------------")
+        sb.appendLine("Thank you for shopping!")
+        sb.appendLine("Visit again")
         return sb.toString().trim()
     }
 

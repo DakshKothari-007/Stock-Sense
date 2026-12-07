@@ -5,8 +5,10 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -16,10 +18,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -36,10 +39,70 @@ import com.simats.stocksense.feature.analytics.model.PhoneNumberValidationResult
 import com.simats.stocksense.feature.analytics.util.ReceiptFormatter
 import com.simats.stocksense.feature.analytics.util.ReceiptPdfGenerator
 
+private val PaperWhite = Color(0xFFFFFFFF)
+private val PaperInk = Color(0xFF0B1230)
+private val PaperMuted = Color(0xFF4A5275)
+
+private val ZigzagReceiptShape = GenericShape { size, _ ->
+    val toothW = 18f
+    val toothH = 10f
+    val teeth = (size.width / toothW).toInt().coerceAtLeast(10)
+    val step = size.width / teeth
+
+    moveTo(0f, toothH)
+    for (i in 0 until teeth) {
+        val midX = i * step + step / 2f
+        val endX = (i + 1) * step
+        lineTo(midX, 0f)
+        lineTo(endX, toothH)
+    }
+    lineTo(size.width, size.height - toothH)
+    for (i in teeth downTo 1) {
+        val midX = (i - 1) * step + step / 2f
+        val endX = (i - 1) * step
+        lineTo(midX, size.height)
+        lineTo(endX, size.height - toothH)
+    }
+    close()
+}
+
+@Composable
+private fun ReceiptBarcodeStrip(billNo: String, modifier: Modifier = Modifier) {
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth(0.72f)
+            .height(26.dp)
+    ) {
+        val clean = billNo.ifBlank { "INV" }
+        val pattern = mutableListOf(2, 1, 2)
+        clean.forEach { ch ->
+            val code = ch.code
+            for (bit in 0 until 6) {
+                pattern.add(if (((code shr bit) and 1) == 1) 2 else 1)
+            }
+        }
+        pattern.addAll(listOf(2, 1, 2))
+        val totalUnits = pattern.sum().toFloat().coerceAtLeast(1f)
+        val unitW = size.width / totalUnits
+        var x = 0f
+        pattern.forEachIndexed { idx, w ->
+            val bw = w * unitW
+            if (idx % 2 == 0) {
+                drawRect(
+                    color = PaperInk,
+                    topLeft = androidx.compose.ui.geometry.Offset(x, 0f),
+                    size = androidx.compose.ui.geometry.Size(bw, size.height)
+                )
+            }
+            x += bw
+        }
+    }
+}
+
 @Composable
 fun DottedDivider(
     modifier: Modifier = Modifier,
-    color: Color = InkDark.copy(alpha = 0.25f),
+    color: Color = PaperInk.copy(alpha = 0.35f),
     dotWidth: Dp = 4.dp,
     dotSpacing: Dp = 3.dp,
     strokeWidth: Dp = 1.dp
@@ -104,51 +167,55 @@ fun BillReceiptScreen(
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Paper Receipt Card
-                    BoldCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        backgroundColor = CardWhite,
-                        borderColor = InkDark,
-                        borderWidth = 2.dp,
-                        shadowOffset = 4.dp,
-                        contentPadding = PaddingValues(20.dp)
+                    val subtotal = if (bill.bundleDiscount > 0.0) bill.totalAmount + bill.bundleDiscount else bill.totalAmount
+                    val billedBy = bill.billedBy?.takeIf { it.isNotBlank() } ?: "Owner"
+
+                    // Paper Till Receipt Strip (always light, narrow ~80mm look, zigzag top/bottom)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 330.dp)
+                            .shadow(elevation = 6.dp, shape = ZigzagReceiptShape, clip = false)
+                            .background(color = PaperWhite, shape = ZigzagReceiptShape)
+                            .padding(horizontal = 18.dp, vertical = 22.dp)
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            // 1. Shop Name & Receipt Subtitle
+                            // 1. Centered Header: Shop Name, optional location, optional GSTIN
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = "RECEIPT",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = bill.shopName.ifBlank { "StockSense Store" }.uppercase(),
+                                    fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.2.sp,
-                                    color = MutedInk,
+                                    color = PaperInk,
+                                    fontSize = 18.sp,
                                     textAlign = TextAlign.Center
                                 )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = bill.shopName.ifBlank { "StockSense Store" },
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = InkDark,
-                                    fontSize = 20.sp,
-                                    textAlign = TextAlign.Center
-                                )
+                                if (!bill.location.isNullOrBlank()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = bill.location.trim(),
+                                        fontFamily = FontFamily.Monospace,
+                                        color = PaperMuted,
+                                        fontSize = 11.sp,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                                 if (!bill.gstin.isNullOrBlank()) {
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "GSTIN: ${bill.gstin}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MutedInk,
-                                        fontSize = 12.sp,
+                                        text = "GSTIN: ${bill.gstin.trim()}",
+                                        fontFamily = FontFamily.Monospace,
+                                        color = PaperMuted,
+                                        fontSize = 11.sp,
                                         textAlign = TextAlign.Center
                                     )
                                 }
@@ -156,124 +223,146 @@ fun BillReceiptScreen(
 
                             DottedDivider()
 
-                            // 2. Bill Metadata
+                            // 2. Meta lines: Bill No, Date and time, Billed by
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("Bill No", style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                                    Text("Bill No", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = PaperMuted)
                                     Text(
                                         text = bill.billNo,
-                                        style = MaterialTheme.typography.bodySmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = InkDark
+                                        color = PaperInk
                                     )
                                 }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("Date & Time", style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                                    Text("Date", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = PaperMuted)
                                     Text(
                                         text = bill.dateFormatted,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = InkDark
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
+                                        color = PaperInk
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("Billed by", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = PaperMuted)
+                                    Text(
+                                        text = billedBy,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
+                                        color = PaperInk
                                     )
                                 }
                             }
 
                             DottedDivider()
 
-                            // 3. Table Column Headers
+                            // 3. Table Header: ITEM QTY RATE AMOUNT
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "ITEM",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = InkDark,
-                                    modifier = Modifier.weight(0.44f)
+                                    color = PaperInk,
+                                    modifier = Modifier.weight(0.42f)
                                 )
                                 Text(
                                     text = "QTY",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = InkDark,
+                                    color = PaperInk,
                                     textAlign = TextAlign.Center,
-                                    modifier = Modifier.weight(0.16f)
+                                    modifier = Modifier.weight(0.14f)
                                 )
                                 Text(
-                                    text = "PRICE",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "RATE",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = InkDark,
+                                    color = PaperInk,
                                     textAlign = TextAlign.End,
-                                    modifier = Modifier.weight(0.20f)
+                                    modifier = Modifier.weight(0.21f)
                                 )
                                 Text(
-                                    text = "TOTAL",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "AMOUNT",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = InkDark,
+                                    color = PaperInk,
                                     textAlign = TextAlign.End,
-                                    modifier = Modifier.weight(0.20f)
+                                    modifier = Modifier.weight(0.23f)
                                 )
                             }
 
-                            HorizontalDivider(color = InkDark.copy(alpha = 0.2f), thickness = 1.dp)
+                            DottedDivider()
 
                             // 4. Line Items List
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 if (bill.items.isEmpty()) {
                                     Text(
                                         text = "No items in this bill",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MutedInk,
-                                        modifier = Modifier.padding(vertical = 8.dp)
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
+                                        color = PaperMuted,
+                                        modifier = Modifier.padding(vertical = 6.dp)
                                     )
                                 } else {
                                     bill.items.forEach { item ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalAlignment = Alignment.Top
                                         ) {
                                             Text(
                                                 text = item.name,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontWeight = FontWeight.Medium,
-                                                color = InkDark,
-                                                modifier = Modifier.weight(0.44f)
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 11.sp,
+                                                color = PaperInk,
+                                                modifier = Modifier.weight(0.42f)
                                             )
                                             Text(
                                                 text = item.quantity.toString(),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = InkDark,
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 11.sp,
+                                                color = PaperInk,
                                                 textAlign = TextAlign.Center,
-                                                modifier = Modifier.weight(0.16f)
+                                                modifier = Modifier.weight(0.14f)
                                             )
                                             Text(
                                                 text = ReceiptFormatter.formatAmount(item.unitPrice),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MutedInk,
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 11.sp,
+                                                color = PaperMuted,
                                                 textAlign = TextAlign.End,
-                                                modifier = Modifier.weight(0.20f)
+                                                modifier = Modifier.weight(0.21f)
                                             )
                                             Text(
                                                 text = ReceiptFormatter.formatAmount(item.lineTotal),
-                                                style = MaterialTheme.typography.bodySmall,
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = InkDark,
+                                                color = PaperInk,
                                                 textAlign = TextAlign.End,
-                                                modifier = Modifier.weight(0.20f)
+                                                modifier = Modifier.weight(0.23f)
                                             )
                                         }
                                     }
@@ -282,45 +371,43 @@ fun BillReceiptScreen(
 
                             DottedDivider()
 
-                            // 5. Summary & Total
+                            // 5. Sub total, Bundle discount, TOTAL, YOU SAVED
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
+                                Text("Sub total", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = PaperMuted)
                                 Text(
-                                    text = "Items & Units",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MutedInk
-                                )
-                                Text(
-                                    text = "${bill.totalItems} items · ${bill.totalQuantity} units",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = InkDark
+                                    text = ReceiptFormatter.formatAmount(subtotal),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    color = PaperInk
                                 )
                             }
 
                             if (bill.bundleDiscount > 0.0) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = "Bundle offer",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        text = "Bundle discount",
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MainBlue
+                                        color = PaperInk
                                     )
                                     Text(
                                         text = "-${ReceiptFormatter.formatAmount(bill.bundleDiscount)}",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MainBlue
+                                        color = PaperInk
                                     )
                                 }
                             }
+
+                            DottedDivider()
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -328,35 +415,57 @@ fun BillReceiptScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "TOTAL AMOUNT",
-                                    style = MaterialTheme.typography.titleMedium,
+                                    text = "TOTAL",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = InkDark
+                                    color = PaperInk
                                 )
                                 Text(
                                     text = ReceiptFormatter.formatAmount(bill.totalAmount),
-                                    style = MaterialTheme.typography.titleLarge,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MainBlue,
-                                    fontSize = 22.sp
+                                    color = PaperInk
+                                )
+                            }
+
+                            if (bill.bundleDiscount > 0.0) {
+                                Text(
+                                    text = "YOU SAVED ${ReceiptFormatter.formatAmount(bill.bundleDiscount)}",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PaperInk,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
 
                             DottedDivider()
 
-                            // 6. Thank You Footer
+                            // 6. Footer & small bill barcode
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Text(
-                                    text = bill.thankYouMessage,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontStyle = FontStyle.Italic,
-                                    color = MutedInk,
+                                    text = "Thank you for shopping!",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    color = PaperMuted,
                                     textAlign = TextAlign.Center
                                 )
+                                Text(
+                                    text = "Visit again",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    color = PaperMuted,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                ReceiptBarcodeStrip(billNo = bill.billNo)
                             }
                         }
                     }

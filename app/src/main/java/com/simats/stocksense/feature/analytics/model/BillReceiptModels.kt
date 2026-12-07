@@ -12,8 +12,10 @@ data class BillReceiptData(
     val bundleDiscount: Double = 0.0,
     val totalQuantity: Int,
     val totalItems: Int = items.size,
-    val thankYouMessage: String = "Thank you for shopping with us! Please visit again.",
-    val gstin: String? = null
+    val thankYouMessage: String = "Thank you for shopping!",
+    val gstin: String? = null,
+    val location: String? = null,
+    val billedBy: String? = null
 )
 
 @Keep
