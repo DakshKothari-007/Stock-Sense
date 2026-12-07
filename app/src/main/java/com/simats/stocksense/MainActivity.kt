@@ -675,12 +675,7 @@ fun StockSenseAppNavigation(
                     navController.popBackStack("main", inclusive = false)
                 },
                 onSalesAnalyticsClick = {
-                    navController.navigate("sales_analytics?range=7_days") {
-                        launchSingleTop = true
-                    }
-                },
-                onTodaySalesClick = {
-                    navController.navigate("sales_analytics?range=today") {
+                    navController.navigate("sales_analytics") {
                         launchSingleTop = true
                     }
                 },
@@ -727,12 +722,7 @@ fun StockSenseAppNavigation(
                     }
                 },
                 onSalesAnalyticsClick = {
-                    navController.navigate("sales_analytics?range=7_days") {
-                        launchSingleTop = true
-                    }
-                },
-                onTodaySalesClick = {
-                    navController.navigate("sales_analytics?range=today") {
+                    navController.navigate("sales_analytics") {
                         launchSingleTop = true
                     }
                 },
