@@ -50,9 +50,28 @@ class SalesAnalyticsViewModel(
     private var cachedTodayData: SalesSummaryData? = null
     private var cached7DaysData: SalesSummaryData? = null
     private var cached30DaysData: SalesSummaryData? = null
+    private var initialRangeApplied = false
 
     init {
         refresh()
+    }
+
+    fun applyInitialRange(range: String?) {
+        if (initialRangeApplied) return
+        initialRangeApplied = true
+        val targetIndex = when (range?.trim()?.lowercase(Locale.ENGLISH)) {
+            "today" -> 0
+            "7_days", "7days" -> 1
+            "30_days", "30days" -> 2
+            else -> 1
+        }
+        if (_uiState.value.selectedPeriodIndex != targetIndex) {
+            _uiState.value = _uiState.value.copy(selectedPeriodIndex = targetIndex)
+            if (cachedTodayData != null || cached7DaysData != null || cached30DaysData != null) {
+                applyCurrentPeriodState(targetIndex)
+            }
+            loadBills(page = 1)
+        }
     }
 
     /**
@@ -111,6 +130,7 @@ class SalesAnalyticsViewModel(
         if (_uiState.value.selectedPeriodIndex == index && cachedTodayData != null) return
         _uiState.value = _uiState.value.copy(selectedPeriodIndex = index)
         applyCurrentPeriodState(index)
+        loadBills(page = 1)
     }
 
     private fun applyCurrentPeriodState(selectedIndex: Int) {
@@ -386,13 +406,31 @@ class SalesAnalyticsViewModel(
         }
     }
 
+    private fun dateRangeForPeriod(periodIndex: Int): Pair<String, String> {
+        val tz = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).apply { timeZone = tz }
+        val cal = java.util.Calendar.getInstance(tz)
+        val toDate = fmt.format(cal.time)
+        val daysBack = when (periodIndex) {
+            0 -> 0
+            2 -> 29
+            else -> 6
+        }
+        if (daysBack > 0) {
+            cal.add(java.util.Calendar.DAY_OF_YEAR, -daysBack)
+        }
+        val fromDate = fmt.format(cal.time)
+        return Pair(fromDate, toDate)
+    }
+
     /**
-     * Paginated bills list fetching.
+     * Paginated bills list fetching filtered by the active period.
      */
     fun loadBills(page: Int = 1) {
+        val (fromDate, toDate) = dateRangeForPeriod(_uiState.value.selectedPeriodIndex)
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isBillsLoading = true)
-            val result = repository.fetchSalesList(page = page, limit = 20)
+            val result = repository.fetchSalesList(page = page, limit = 20, from = fromDate, to = toDate)
             result.onSuccess { data ->
                 val newBills = if (page == 1) {
                     data.bills.orEmpty()

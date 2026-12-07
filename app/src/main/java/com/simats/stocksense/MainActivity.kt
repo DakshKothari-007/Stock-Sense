@@ -20,9 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.simats.stocksense.core.fcm.NotificationIntentValidator
 import com.simats.stocksense.core.fcm.StockSenseMessagingService
 import com.simats.stocksense.core.network.NetworkClient
@@ -436,7 +438,12 @@ fun StockSenseAppNavigation(
                     }
                 },
                 onSalesAnalyticsClick = {
-                    navController.navigate("sales_analytics") {
+                    navController.navigate("sales_analytics?range=7_days") {
+                        launchSingleTop = true
+                    }
+                },
+                onTodaySalesClick = {
+                    navController.navigate("sales_analytics?range=today") {
                         launchSingleTop = true
                     }
                 },
@@ -668,7 +675,12 @@ fun StockSenseAppNavigation(
                     navController.popBackStack("main", inclusive = false)
                 },
                 onSalesAnalyticsClick = {
-                    navController.navigate("sales_analytics") {
+                    navController.navigate("sales_analytics?range=7_days") {
+                        launchSingleTop = true
+                    }
+                },
+                onTodaySalesClick = {
+                    navController.navigate("sales_analytics?range=today") {
                         launchSingleTop = true
                     }
                 },
@@ -715,7 +727,12 @@ fun StockSenseAppNavigation(
                     }
                 },
                 onSalesAnalyticsClick = {
-                    navController.navigate("sales_analytics") {
+                    navController.navigate("sales_analytics?range=7_days") {
+                        launchSingleTop = true
+                    }
+                },
+                onTodaySalesClick = {
+                    navController.navigate("sales_analytics?range=today") {
                         launchSingleTop = true
                     }
                 },
@@ -898,8 +915,18 @@ fun StockSenseAppNavigation(
                 }
             )
         }
-        composable("sales_analytics") {
+        composable(
+            route = "sales_analytics?range={range}",
+            arguments = listOf(
+                navArgument("range") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
             SalesAnalyticsScreen(
+                initialRange = backStackEntry.arguments?.getString("range"),
                 onBackClick = {
                     navController.popBackStack()
                 },

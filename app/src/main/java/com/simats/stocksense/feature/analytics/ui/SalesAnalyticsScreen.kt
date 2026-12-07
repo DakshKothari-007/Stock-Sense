@@ -48,10 +48,14 @@ import com.simats.stocksense.feature.inventory.icon.ProductAvatar
 
 @Composable
 fun SalesAnalyticsScreen(
+    initialRange: String? = null,
     onBackClick: () -> Unit = {},
     onRecordSaleClick: () -> Unit = {},
     viewModel: SalesAnalyticsViewModel = viewModel()
 ) {
+    LaunchedEffect(initialRange) {
+        viewModel.applyInitialRange(initialRange)
+    }
     val uiState by viewModel.uiState.collectAsState()
     val primaryColor = MainBlue
     val accentColor = SoftLightBlue

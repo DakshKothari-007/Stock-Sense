@@ -71,6 +71,7 @@ fun DashboardHomeScreen(
     onLowStockClick: (sku: String?, id: Int?) -> Unit = { _, _ -> },
     onSlowMovingClick: () -> Unit = {},
     onAnalyticsClick: () -> Unit = {},
+    onTodaySalesClick: () -> Unit = onAnalyticsClick,
     onInsightsClick: () -> Unit = {},
     onReorderPriorityClick: (productId: Int?, sku: String?) -> Unit = { _, _ -> },
     onFreeUpStockClick: (productId: Int?, sku: String?) -> Unit = { _, _ -> },
@@ -183,6 +184,7 @@ fun DashboardHomeScreen(
         onLowStockClick = onLowStockClick,
         onSlowMovingClick = onSlowMovingClick,
         onAnalyticsClick = onAnalyticsClick,
+        onTodaySalesClick = onTodaySalesClick,
         onInsightsClick = onInsightsClick,
         onReorderPriorityClick = onReorderPriorityClick,
         onFreeUpStockClick = onFreeUpStockClick,
@@ -204,6 +206,7 @@ fun DashboardHomeScreenContent(
     onLowStockClick: (sku: String?, id: Int?) -> Unit = { _, _ -> },
     onSlowMovingClick: () -> Unit = {},
     onAnalyticsClick: () -> Unit = {},
+    onTodaySalesClick: () -> Unit = onAnalyticsClick,
     onInsightsClick: () -> Unit = {},
     onReorderPriorityClick: (productId: Int?, sku: String?) -> Unit = { _, _ -> },
     onFreeUpStockClick: (productId: Int?, sku: String?) -> Unit = { _, _ -> },
@@ -284,6 +287,7 @@ fun DashboardHomeScreenContent(
                     onLowStockClick = onLowStockClick,
                     onSlowMovingClick = onSlowMovingClick,
                     onAnalyticsClick = onAnalyticsClick,
+                    onTodaySalesClick = onTodaySalesClick,
                     onInsightsClick = onInsightsClick,
                     onReorderPriorityClick = onReorderPriorityClick,
                     onFreeUpStockClick = onFreeUpStockClick,
@@ -310,6 +314,7 @@ fun DashboardHomeContent(
     onLowStockClick: (sku: String?, id: Int?) -> Unit = { _, _ -> },
     onSlowMovingClick: () -> Unit = {},
     onAnalyticsClick: () -> Unit = {},
+    onTodaySalesClick: () -> Unit = onAnalyticsClick,
     onInsightsClick: () -> Unit = {},
     onReorderPriorityClick: (productId: Int?, sku: String?) -> Unit = { _, _ -> },
     onFreeUpStockClick: (productId: Int?, sku: String?) -> Unit = { _, _ -> },
@@ -484,7 +489,9 @@ fun DashboardHomeContent(
             ) {
                 // Today's Sales Card in Soft Peach
                 BoldCard(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onTodaySalesClick() },
                     backgroundColor = SoftPeach
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
