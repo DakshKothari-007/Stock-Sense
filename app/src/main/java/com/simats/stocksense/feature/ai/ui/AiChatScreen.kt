@@ -1437,7 +1437,7 @@ private fun ListeningSheet(
                         ),
                         border = BorderStroke(2.dp, InkDark)
                     ) {
-                        Text("Send", color = InkDark, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("Send", color = OnPastelInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
                 }
 

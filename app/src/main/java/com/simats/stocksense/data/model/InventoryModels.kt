@@ -71,7 +71,8 @@ data class UpdateProductRequest(
     @SerializedName("min_stock_threshold") val minStockThreshold: Int? = null,
     @SerializedName("status") val status: String? = null,
     @SerializedName("icon_type") val iconType: Int? = null,
-    @SerializedName("icon_key") val iconKey: String? = null
+    @SerializedName("icon_key") val iconKey: String? = null,
+    @SerializedName("icon_auto") val iconAuto: Boolean? = null
 )
 
 data class DeleteProductRequest(
@@ -88,7 +89,8 @@ data class InventoryActionResponse(
 data class InventoryActionData(
     @SerializedName("id") val id: Any? = null,
     @SerializedName("name") val name: String? = null,
-    @SerializedName("sku") val sku: String? = null
+    @SerializedName("sku") val sku: String? = null,
+    @SerializedName("product") val product: AddProductData? = null
 )
 
 /**

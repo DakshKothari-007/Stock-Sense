@@ -34,7 +34,7 @@ class ProductIconMatcherTest {
         TestCase("Pure Dark Chocolate Bar", "chocolate", "English confectionery - Chocolate"),
         TestCase("Organic Green Tea 25 bags", "green_tea", "English beverage - Green Tea"),
         TestCase("Dark Roast Ground Coffee 200g", "tea_cup", "English beverage - Coffee"),
-        TestCase("Cold Pressed Sunflower Oil 1L", "oil_drop", "English pantry - Cooking Oil"),
+        TestCase("Cold Pressed Sunflower Oil 1L", "canned_food", "English pantry - Cooking Oil"),
         TestCase("Whole Wheat Bread", "bread", "English bakery - Bread"),
         TestCase("Fresh Lemon Citrus 4 pcs", "lemon", "English fruit - Lemon"),
         TestCase("Juicy Strawberries 250g", "strawberry", "English fruit - Strawberry"),
@@ -56,8 +56,8 @@ class ProductIconMatcherTest {
         TestCase("Bru Instant Coffee 100g", "tea_cup", "FMCG Brand - Bru Coffee"),
         TestCase("Maggi 2-Minute Masala Noodles 280g", "noodles", "FMCG Brand - Maggi Noodles"),
         TestCase("Cadbury Dairy Milk Silk 150g", "chocolate", "FMCG Brand - Cadbury Dairy Milk"),
-        TestCase("Fortune Sunlite Refined Sunflower Oil 1L", "oil_drop", "FMCG Brand - Fortune Oil"),
-        TestCase("Saffola Gold Pro Healthy Lifestyle Oil 1L", "oil_drop", "FMCG Brand - Saffola Oil"),
+        TestCase("Fortune Sunlite Refined Sunflower Oil 1L", "canned_food", "FMCG Brand - Fortune Oil"),
+        TestCase("Saffola Gold Pro Healthy Lifestyle Oil 1L", "canned_food", "FMCG Brand - Saffola Oil"),
         TestCase("India Gate Super Basmati Rice 1kg", "sheaf_of_rice", "FMCG Brand - India Gate Rice"),
         TestCase("Colgate Total Dental Cream 150g", "toothbrush", "Personal Care - Colgate"),
         TestCase("Dettol Antiseptic Liquid 250ml", "bath_soap", "Personal Care - Dettol"),
@@ -89,7 +89,7 @@ class ProductIconMatcherTest {
         TestCase("Aavin Paal 500ml", "milk_bottle", "Tanglish - Paal (Milk)"),
         TestCase("Ponni Arisi 25kg bag", "sheaf_of_rice", "Tanglish - Arisi (Rice)"),
         TestCase("Nattu Vellam 1kg", "honey", "Tanglish - Vellam (Jaggery)"),
-        TestCase("Idhayam Nallennai 500ml", "oil_drop", "Tanglish - Nallennai (Sesame Oil)"),
+        TestCase("Idhayam Nallennai 500ml", "canned_food", "Tanglish - Nallennai (Sesame Oil)"),
         TestCase("Kozhi Muttai 6 nos", "egg", "Tanglish - Muttai (Egg)"),
         TestCase("Theylai 250g", "tea_cup", "Tanglish - Theylai (Tea)"),
         TestCase("Vazhaipazham 1 dozen", "banana", "Tanglish - Vazhaipazham (Banana)"),
@@ -101,7 +101,7 @@ class ProductIconMatcherTest {
         TestCase("मक्खन 100g", "butter", "Hindi script - मक्खन (Butter)"),
         TestCase("चाय पत्ती 250g", "tea_cup", "Hindi script - चाय (Tea)"),
         TestCase("बासमती चावल 5kg", "sheaf_of_rice", "Hindi script - चावल (Rice)"),
-        TestCase("सरसों का तेल 1L", "oil_drop", "Hindi script - तेल (Oil)"),
+        TestCase("सरसों का तेल 1L", "canned_food", "Hindi script - तेल (Oil)"),
         TestCase("अंडा 6 पीस", "egg", "Hindi script - अंडा (Egg)"),
         TestCase("केला 1 दर्जन", "banana", "Hindi script - केला (Banana)"),
 
@@ -111,7 +111,7 @@ class ProductIconMatcherTest {
         TestCase("வெண்ணெய் 100g", "butter", "Tamil script - வெண்ணெய் (Butter)"),
         TestCase("தேநீர் தூள் 250g", "tea_cup", "Tamil script - தேநீர் (Tea)"),
         TestCase("பொன்னி அரிசி 5kg", "sheaf_of_rice", "Tamil script - அரிசி (Rice)"),
-        TestCase("நல்லெண்ணெய் 1L", "oil_drop", "Tamil script - எண்ணெய் (Oil)"),
+        TestCase("நல்லெண்ணெய் 1L", "canned_food", "Tamil script - எண்ணெய் (Oil)"),
         TestCase("முட்டை 6", "egg", "Tamil script - முட்டை (Egg)"),
         TestCase("வாழைப்பழம் 1 டஜன்", "banana", "Tamil script - வாழைப்பழம் (Banana)"),
 
@@ -155,10 +155,39 @@ class ProductIconMatcherTest {
 
     @Test
     fun testSpecificity_coconutOilGetsOilNotCoconut() {
-        // "Coconut oil" should match oil_drop rather than coconut because oil phrase is more specific
+        // "Coconut oil" should match canned_food rather than coconut or red blood drop
         val result = ProductIconMatcher.match("Parachute Pure Coconut Oil 500ml")
         assertNotNull(result)
-        assertEquals("oil_drop", result?.iconKey)
+        assertEquals("canned_food", result?.iconKey)
+    }
+
+    @Test
+    fun testPriorityAndCategoryGuards_required13Products() {
+        val cases = listOf(
+            "Colin Glass Cleaner Spray 500ml" to "lotion_bottle",
+            "Fortune Sunflower Oil 1L" to "canned_food",
+            "Harpic Toilet Cleaner" to "lotion_bottle",
+            "Vim Dishwash Gel" to "lotion_bottle",
+            "Surf Excel Easy Wash" to "soap_bar",
+            "Amul Gold Milk 500ml" to "milk_bottle",
+            "Tropicana Orange Juice 1L" to "cup_with_straw",
+            "Bisleri Water 1L" to "water_drop",
+            "Colgate Toothpaste" to "toothbrush",
+            "Dettol Soap" to "bath_soap",
+            "Tomato" to "tomato",
+            "Bread" to "bread",
+            "Eggs" to "egg"
+        )
+        for ((name, expected) in cases) {
+            val actual = ProductIconMatcher.match(name)?.iconKey
+            assertEquals("Failed for '$name'", expected, actual)
+        }
+
+        // "glass" alone never means milk
+        assertNotEquals("milk_bottle", ProductIconMatcher.match("Drinking Glass")?.iconKey)
+        // Household & Personal Care never receive food/drink icons
+        assertEquals("lotion_bottle", ProductIconMatcher.match("Orange Juice", "Household")?.iconKey)
+        assertEquals("bath_soap", ProductIconMatcher.match("Unknown Item XYZ", "Personal Care")?.iconKey)
     }
 
     @Test

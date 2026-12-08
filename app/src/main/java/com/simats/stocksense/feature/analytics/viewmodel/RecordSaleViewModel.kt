@@ -434,6 +434,7 @@ class RecordSaleViewModel(
                         )
                     }
                     // Requirement 2: After successful sale, reload products list so stock is updated for the next bill
+                    com.simats.stocksense.data.repository.DashboardRepository.markStale()
                     refreshStock()
                     onSuccess(finalData)
                 },

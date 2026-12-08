@@ -115,7 +115,8 @@ class InventoryViewModel(
      */
     fun refresh(force: Boolean = false) {
         val hasCachedData = _uiState.value.allProducts.isNotEmpty()
-        val isFresh = System.currentTimeMillis() - lastLoadedAtMs < cacheTtlMs
+        val isFresh = (System.currentTimeMillis() - lastLoadedAtMs < cacheTtlMs) &&
+            (com.simats.stocksense.data.repository.DashboardRepository.lastMutationAtMs <= lastLoadedAtMs)
         if (!force && (isLoadInFlight || (hasCachedData && isFresh))) {
             return
         }

@@ -320,7 +320,9 @@ fun EditProductScreenContent(
                                                 fontSize = 11.sp,
                                                 letterSpacing = 0.5.sp
                                             ),
-                                            color = InkDark
+                                            color = InkDark,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = iconLabel,
@@ -628,7 +630,7 @@ fun EditProductScreenContent(
                         ) {
                             if (uiState.isSaving) {
                                 CircularProgressIndicator(
-                                    color = InkDark,
+                                    color = OnPastelInk,
                                     modifier = Modifier.size(22.dp),
                                     strokeWidth = 2.5.dp
                                 )
@@ -639,7 +641,7 @@ fun EditProductScreenContent(
                                         fontWeight = FontWeight.Black,
                                         fontSize = 16.sp
                                     ),
-                                    color = InkDark,
+                                    color = OnPastelInk,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )

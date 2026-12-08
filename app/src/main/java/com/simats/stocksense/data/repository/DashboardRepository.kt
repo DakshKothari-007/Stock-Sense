@@ -17,8 +17,13 @@ class DashboardRepository(
         @Volatile
         private var isCacheStale: Boolean = false
 
+        @Volatile
+        var lastMutationAtMs: Long = 0L
+            private set
+
         fun markStale() {
             isCacheStale = true
+            lastMutationAtMs = System.currentTimeMillis()
         }
 
         fun consumeStaleFlag(): Boolean {

@@ -470,6 +470,7 @@ fun OrderDetailScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             BoldButton(
+                                modifier = Modifier.fillMaxWidth(),
                                 text = "Receive order",
                                 onClick = { showReceiveDialog = true },
                                 enabled = !uiState.isActionRunning && !isTaskDone,
@@ -561,6 +562,7 @@ fun OrderDetailScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 BoldButton(
+                                    modifier = Modifier.fillMaxWidth(),
                                     text = "Delete order",
                                     onClick = { showDeleteDialog = true },
                                     enabled = !uiState.isActionRunning && !isTaskDone,

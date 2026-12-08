@@ -579,7 +579,7 @@ fun AddProductScreenContent(
                     ) {
                         if (uiState.isSaving) {
                             CircularProgressIndicator(
-                                color = InkDark,
+                                color = OnPastelInk,
                                 modifier = Modifier.size(22.dp),
                                 strokeWidth = 2.5.dp
                             )
@@ -590,7 +590,7 @@ fun AddProductScreenContent(
                                     fontWeight = FontWeight.Black,
                                     fontSize = 16.sp
                                 ),
-                                color = InkDark,
+                                color = OnPastelInk,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

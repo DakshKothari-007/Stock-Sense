@@ -39,7 +39,7 @@ class NotificationsViewModel(
 
     fun loadNotifications(isRefresh: Boolean = false) {
         viewModelScope.launch {
-            val cachedShopName = NetworkClient.getSessionManager()?.getStoreProfile()?.name?.takeIf { it.isNotBlank() } ?: "Green Basket"
+            val cachedShopName = NetworkClient.getSessionManager()?.getStoreProfile()?.name?.takeIf { it.isNotBlank() } ?: "Store"
             if (isRefresh) {
                 _uiState.update { it.copy(isRefreshing = true, errorMessage = null, shopName = cachedShopName) }
             } else if (_uiState.value.notifications.isEmpty()) {
@@ -113,6 +113,7 @@ class NotificationsViewModel(
             val result = repository.markRead(key)
             result.fold(
                 onSuccess = {
+                    com.simats.stocksense.data.repository.DashboardRepository.markStale()
                     onComplete()
                 },
                 onFailure = { err ->
@@ -151,7 +152,7 @@ class NotificationsViewModel(
         viewModelScope.launch {
             val result = repository.markAllRead()
             result.fold(
-                onSuccess = { /* Keep optimistic state */ },
+                onSuccess = { com.simats.stocksense.data.repository.DashboardRepository.markStale() },
                 onFailure = { err ->
                     val isExpired = err.message?.contains("Session expired", ignoreCase = true) == true
                     // Roll back optimistic update
@@ -192,7 +193,7 @@ class NotificationsViewModel(
         viewModelScope.launch {
             val result = repository.dismiss(key)
             result.fold(
-                onSuccess = { /* Keep optimistic removal */ },
+                onSuccess = { com.simats.stocksense.data.repository.DashboardRepository.markStale() },
                 onFailure = { err ->
                     val isExpired = err.message?.contains("Session expired", ignoreCase = true) == true
                     // Roll back optimistic update

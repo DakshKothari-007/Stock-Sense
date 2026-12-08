@@ -587,7 +587,7 @@ fun DashboardHomeContent(
                         Text(
                             text = "Import your stock to get started with inventory tracking, low-stock alerts, and AI insights.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = InkDark.copy(alpha = 0.85f),
+                            color = OnPastelMuted,
                             textAlign = TextAlign.Center,
                             fontSize = 12.sp
                         )

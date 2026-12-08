@@ -68,6 +68,15 @@ class SettingsViewModel(
             val result = repository.fetchSettings()
             result.fold(
                 onSuccess = { data ->
+                    val serverTheme = when (data.appearance?.themeMode?.lowercase()?.trim()) {
+                        "light" -> ThemeMode.LIGHT
+                        "dark" -> ThemeMode.DARK
+                        "system" -> ThemeMode.SYSTEM
+                        else -> null
+                    }
+                    if (serverTheme != null) {
+                        ThemeState.setThemeMode(serverTheme)
+                    }
                     _uiState.update {
                         it.copy(
                             isLoading = false,

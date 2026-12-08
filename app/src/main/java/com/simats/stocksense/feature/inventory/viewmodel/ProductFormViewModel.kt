@@ -30,6 +30,8 @@ data class ProductFormUiState(
     val stock: String = "",
     val minStock: String = "10",
     val iconKey: String? = null,
+    val iconAuto: Boolean = false,
+    val iconTouched: Boolean = false,
 
     // Field-level error messages
     val nameError: String? = null,
@@ -150,6 +152,8 @@ class ProductFormViewModel(
                             stock = pUnits.toString(),
                             minStock = pMin.toString(),
                             iconKey = data.iconKey,
+                            iconAuto = false,
+                            iconTouched = false,
                             deleteProductName = data.name.orEmpty(),
                             deleteProductUnits = pUnits.toString(),
                             isCostHigherThanPrice = pCost > effectivePrice && effectivePrice > 0.0,
@@ -218,7 +222,7 @@ class ProductFormViewModel(
     }
 
     fun updateIconKey(value: String?) {
-        _uiState.update { it.copy(iconKey = value) }
+        _uiState.update { it.copy(iconKey = value, iconAuto = (value == null), iconTouched = true) }
     }
 
     fun updateSellingPrice(value: String) {
@@ -377,6 +381,7 @@ class ProductFormViewModel(
                         } else {
                             res.message.ifBlank { "Product added." }
                         }
+                        com.simats.stocksense.data.repository.DashboardRepository.markStale()
                         onSuccess(finalSku, successMessage)
                     },
                     onFailure = { err ->
@@ -401,13 +406,22 @@ class ProductFormViewModel(
                     costPrice = parsedCost,
                     units = parsedStock,
                     minStockThreshold = parsedMinStock,
-                    iconKey = state.iconKey?.takeIf { it.isNotBlank() }
+                    iconKey = if (!state.iconTouched || state.iconAuto) null else state.iconKey?.takeIf { it.isNotBlank() },
+                    iconAuto = if (state.iconTouched && state.iconAuto) true else null
                 )
 
-                val result = repository.updateProduct(request)
+                val result = repository.updateProductDetailed(request)
                 result.fold(
-                    onSuccess = { msg ->
-                        _uiState.update { it.copy(isSaving = false) }
+                    onSuccess = { (msg, serverIconKey) ->
+                        _uiState.update {
+                            it.copy(
+                                isSaving = false,
+                                iconKey = serverIconKey ?: it.iconKey,
+                                iconAuto = false,
+                                iconTouched = false
+                            )
+                        }
+                        com.simats.stocksense.data.repository.DashboardRepository.markStale()
                         onSuccess(newSku ?: state.sku, msg)
                     },
                     onFailure = { err ->
@@ -438,6 +452,7 @@ class ProductFormViewModel(
                 onSuccess = { msg ->
                     _uiState.update { it.copy(isDeleting = false) }
                     val displayMsg = if (msg.isNotBlank()) msg else "Product deleted"
+                    com.simats.stocksense.data.repository.DashboardRepository.markStale()
                     onSuccess(displayMsg)
                 },
                 onFailure = { err ->

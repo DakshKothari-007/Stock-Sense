@@ -94,12 +94,17 @@ object ProductIconMatcher {
      * Reduces common English plurals for fuzzy matching.
      */
     private fun stemWord(w: String): String {
-        if (w.length > 4) {
-            if (w.endsWith("ies")) return w.substring(0, w.length - 3) + "y"
-            if (w.endsWith("es") && !w.endsWith("tes")) return w.substring(0, w.length - 2)
+        if (w.length >= 4) {
+            if (w.length > 4 && w.endsWith("ies")) return w.substring(0, w.length - 3) + "y"
+            if (w.length > 4 && w.endsWith("es") && !w.endsWith("tes")) return w.substring(0, w.length - 2)
             if (w.endsWith("s") && !w.endsWith("ss")) return w.substring(0, w.length - 1)
         }
         return w
+    }
+
+    private fun containsPhrase(norm: String, phrase: String): Boolean {
+        if (norm.isEmpty() || phrase.isEmpty()) return false
+        return norm == phrase || norm.contains(" $phrase ") || norm.startsWith("$phrase ") || norm.endsWith(" $phrase")
     }
 
     /**
@@ -118,11 +123,35 @@ object ProductIconMatcher {
         if (tokens.isEmpty()) return null
 
         val catDept = if (!category.isNullOrBlank()) ProductDepartment.fromCategory(category) else null
+        val isNonFoodCategory = catDept == ProductDepartment.CLEANING || catDept == ProductDepartment.PERSONAL_CARE
+
+        // Step 1A: Shared priority phrase/brand groups (Household/Cleaning -> Personal Care -> Food/Beverage)
+        for (group in ProductIconRules.PRIORITY_GROUPS) {
+            if (isNonFoodCategory && group.isFoodBeverage) {
+                continue
+            }
+            for (rule in group.rules) {
+                if (containsPhrase(norm, rule.phrase)) {
+                    val item = ProductIconCatalog.get(rule.iconKey)
+                    if (item != null) {
+                        return ProductIconMatchResult(
+                            iconKey = item.iconKey,
+                            confidence = 0.98f,
+                            item = item
+                        )
+                    }
+                }
+            }
+        }
 
         var bestItem: ProductIconItem? = null
         var bestScore = 0.0f
 
         for (item in ProductIconCatalog.ITEMS) {
+            if (isNonFoodCategory && item.department != catDept && item.department != ProductDepartment.GENERAL) {
+                continue
+            }
+
             var itemScore = 0.0f
 
             for (kw in item.keywords) {
@@ -132,13 +161,15 @@ object ProductIconMatcher {
                 if (kwClean.contains(' ')) {
                     // Multi-word phrase match in normalized text
                     // Longer phrases get a specificity bonus ("coconut oil" beats "coconut")
-                    if (norm == kwClean || norm.contains(" $kwClean ") || norm.startsWith("$kwClean ") || norm.endsWith(" $kwClean")) {
+                    if (containsPhrase(norm, kwClean)) {
                         val score = 0.95f + min(kwClean.length * 0.005f, 0.04f)
                         if (score > itemScore) itemScore = score
                     }
                 } else {
+                    if (kwClean in ProductIconRules.BLOCKED_AMBIGUOUS_TOKENS) continue
                     // Single word token matching
                     for (t in tokens) {
+                        if (t in ProductIconRules.BLOCKED_AMBIGUOUS_TOKENS) continue
                         if (t == kwClean) {
                             val base = if (kwClean in GENERIC_MODIFIERS) 0.65f else 0.90f
                             val score = base + min(kwClean.length * 0.002f, 0.03f)
@@ -168,15 +199,27 @@ object ProductIconMatcher {
         }
 
         val clampedConfidence = min(bestScore, 1.0f)
-        return if (bestItem != null && clampedConfidence >= threshold) {
-            ProductIconMatchResult(
+        if (bestItem != null && clampedConfidence >= threshold) {
+            return ProductIconMatchResult(
                 iconKey = bestItem.iconKey,
                 confidence = clampedConfidence,
                 item = bestItem
             )
-        } else {
-            null
         }
+
+        if (isNonFoodCategory) {
+            val neutralKey = ProductIconRules.neutralIconKeyFor(catDept)
+            val neutralItem = neutralKey?.let { ProductIconCatalog.get(it) }
+            if (neutralItem != null) {
+                return ProductIconMatchResult(
+                    iconKey = neutralItem.iconKey,
+                    confidence = 0.60f,
+                    item = neutralItem
+                )
+            }
+        }
+
+        return null
     }
 
     /**

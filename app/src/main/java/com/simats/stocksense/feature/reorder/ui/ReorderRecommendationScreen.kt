@@ -514,7 +514,7 @@ fun ReorderRecommendationScreen(
                                 if (uiState.isOrdering) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(20.dp),
-                                        color = InkDark,
+                                        color = OnPastelInk,
                                         strokeWidth = 2.dp
                                     )
                                 } else {
@@ -522,21 +522,11 @@ fun ReorderRecommendationScreen(
                                         text = "Accept",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = InkDark,
+                                        color = OnPastelInk,
                                         fontSize = 15.sp
                                     )
                                 }
                             }
-
-                            BoldButton(
-                                text = "Dismiss",
-                                onClick = {
-                                    viewModel.dismissReorder()
-                                    onDismissClick()
-                                },
-                                isPrimary = false,
-                                modifier = Modifier.weight(1f)
-                            )
                         }
 
                     Spacer(modifier = Modifier.height(24.dp))

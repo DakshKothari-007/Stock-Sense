@@ -96,13 +96,18 @@ class InventoryRepository(
         }
     }
 
-    suspend fun updateProduct(request: UpdateProductRequest): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun updateProduct(request: UpdateProductRequest): Result<String> =
+        updateProductDetailed(request).map { it.first }
+
+    suspend fun updateProductDetailed(request: UpdateProductRequest): Result<Pair<String, String?>> = withContext(Dispatchers.IO) {
         try {
             val response = apiService.updateProduct(request)
             if (response.isSuccessful) {
                 val body = response.body()
                 if (body != null && body.status == true) {
-                    Result.success(body.message?.ifBlank { "Product updated successfully." } ?: "Product updated successfully.")
+                    val msg = body.message.ifBlank { "Product updated successfully." }
+                    val updatedIconKey = body.data?.product?.iconKey
+                    Result.success(msg to updatedIconKey)
                 } else {
                     Result.failure(ApiException(response.code(), body?.message ?: "Failed to update product."))
                 }

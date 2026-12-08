@@ -564,7 +564,7 @@ fun RecommendationPairsScreen(
                                 text = if (uiState.isResponding) "Saving..." else "Accept",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = InkDark,
+                                color = OnPastelInk,
                                 fontSize = 15.sp
                             )
                         }
@@ -597,7 +597,7 @@ fun RecommendationPairsScreen(
                                 text = "Dismiss",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = InkDark,
+                                color = OnPastelInk,
                                 fontSize = 15.sp
                             )
                         }

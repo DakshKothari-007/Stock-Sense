@@ -821,6 +821,7 @@ fun StockSenseAppNavigation(
                     }
                 } else null,
                 onDoneClick = {
+                    inventoryViewModel.refresh(force = true)
                     navController.popBackStack("main", inclusive = false)
                 }
             )
@@ -835,6 +836,7 @@ fun StockSenseAppNavigation(
         composable("dismissed_overlay") {
             DismissedOverlayScreen(
                 onDoneClick = {
+                    inventoryViewModel.refresh(force = true)
                     navController.popBackStack("main", inclusive = false)
                 }
             )
@@ -842,6 +844,7 @@ fun StockSenseAppNavigation(
         composable("reorder_placed") {
             ReorderPlacedScreen(
                 onDoneClick = {
+                    inventoryViewModel.refresh(force = true)
                     navController.popBackStack("main", inclusive = false)
                 },
                 onViewOrdersClick = {
@@ -888,7 +891,7 @@ fun StockSenseAppNavigation(
                     navController.popBackStack()
                 },
                 onViewInventoryClick = {
-                    inventoryViewModel.refresh()
+                    inventoryViewModel.refresh(force = true)
                     mainViewModel.selectTab(1)
                     if (!navController.popBackStack("main", inclusive = false)) {
                         navController.navigate("main") {
@@ -1040,6 +1043,7 @@ fun StockSenseAppNavigation(
                     navController.popBackStack()
                 },
                 onDoneClick = {
+                    inventoryViewModel.refresh(force = true)
                     navController.popBackStack("main", inclusive = false)
                 }
             )
@@ -1057,7 +1061,7 @@ fun StockSenseAppNavigation(
                     }
                 },
                 onSuccess = { returnedSku ->
-                    inventoryViewModel.refresh()
+                    inventoryViewModel.refresh(force = true)
                     if (returnedSku.isNotBlank()) {
                         productDetailViewModel.loadProduct(sku = returnedSku)
                     }
@@ -1100,6 +1104,7 @@ fun StockSenseAppNavigation(
                     navController.popBackStack()
                 },
                 onDeleted = {
+                    inventoryViewModel.refresh(force = true)
                     navController.popBackStack("product_detail", inclusive = true)
                 },
                 onSessionExpired = {

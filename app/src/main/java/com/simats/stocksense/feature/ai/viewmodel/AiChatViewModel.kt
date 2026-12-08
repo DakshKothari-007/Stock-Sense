@@ -159,10 +159,16 @@ class AiChatViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
 
+        val effectiveLanguageHint = languageHint ?: when (_uiState.value.selectedLanguage) {
+            "ta-IN" -> "Tamil"
+            "hi-IN" -> "Hindi"
+            else -> "English"
+        }
+
         viewModelScope.launch {
             var result = repository.chat(
                 message = trimmed,
-                languageHint = languageHint,
+                languageHint = effectiveLanguageHint,
                 history = if (priorHistory.isEmpty()) null else priorHistory
             )
 

@@ -233,6 +233,7 @@ class PurchaseOrdersViewModel(
                             placedOrdersCount = maxOf(0, current.placedOrdersCount - 1)
                         )
                     }
+                    com.simats.stocksense.data.repository.DashboardRepository.markStale()
                     onSuccess()
                 },
                 onFailure = { err ->
@@ -291,6 +292,7 @@ class PurchaseOrdersViewModel(
                             placedOrdersCount = if (wasPlaced) maxOf(0, current.placedOrdersCount - 1) else current.placedOrdersCount
                         )
                     }
+                    com.simats.stocksense.data.repository.DashboardRepository.markStale()
                     onSuccess()
                 },
                 onFailure = { err ->

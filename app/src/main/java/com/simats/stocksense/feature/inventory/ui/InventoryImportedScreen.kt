@@ -43,15 +43,15 @@ fun InventoryImportedScreen(
     val execResult = uiState.executionResult
 
     val fileName = execResult?.fileName ?: uiState.selectedFileName ?: "Spreadsheet"
-    val productsUpdated = execResult?.productsUpdated ?: 4
-    val productsAdded = execResult?.productsAdded ?: 1
-    val dataRowsImported = execResult?.dataRowsImported ?: "5 of 5"
-    val stockAdded = execResult?.stockAdded ?: "134 units"
+    val productsUpdated = execResult?.productsUpdated ?: 0
+    val productsAdded = execResult?.productsAdded ?: 0
+    val dataRowsImported = execResult?.dataRowsImported ?: "—"
+    val stockAdded = execResult?.stockAdded ?: "—"
     val skippedRowsCount = execResult?.skippedRows ?: execResult?.skippedCount ?: 0
     val outOfStockProducts = execResult?.outOfStockProducts ?: emptyList()
-    val correctedSkipped = execResult?.correctedSkippedText ?: "1 / 0 rows"
-    val totalActiveProducts = execResult?.totalActiveProducts?.toString() ?: "129"
-    val newInventoryValue = execResult?.newInventoryValue ?: "₹1,56,212"
+    val correctedSkipped = execResult?.correctedSkippedText ?: "—"
+    val totalActiveProducts = execResult?.totalActiveProducts?.toString() ?: "—"
+    val newInventoryValue = execResult?.newInventoryValue ?: "—"
 
     Surface(
         modifier = Modifier.fillMaxSize(),

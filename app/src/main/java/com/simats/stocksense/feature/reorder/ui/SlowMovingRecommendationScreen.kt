@@ -242,7 +242,7 @@ fun SlowMovingRecommendationScreen(
                                 text = "What your sales tell us",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = InkDark,
+                                color = OnPastelInk,
                                 fontSize = 15.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -464,7 +464,7 @@ fun SlowMovingRecommendationScreen(
                                 text = if (uiState.isResponding) "Saving..." else "Accept",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = InkDark,
+                                color = OnPastelInk,
                                 fontSize = 15.sp
                             )
                         }
@@ -495,7 +495,7 @@ fun SlowMovingRecommendationScreen(
                                 text = "Dismiss",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = InkDark,
+                                color = OnPastelInk,
                                 fontSize = 15.sp
                             )
                         }

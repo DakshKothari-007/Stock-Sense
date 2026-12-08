@@ -133,6 +133,7 @@ class ReorderViewModel(
                         )
                     }
                     // Refresh recommendations list so ordered product updates or disappears
+                    com.simats.stocksense.data.repository.DashboardRepository.markStale()
                     refresh(force = true)
                     onSuccess(order)
                 },

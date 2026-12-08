@@ -407,6 +407,7 @@ class ImportViewModel(
                             executeError = null
                         )
                     }
+                    com.simats.stocksense.data.repository.DashboardRepository.markStale()
                     fetchHistory()
                     onSuccess()
                 },
