@@ -77,7 +77,7 @@ class ProductIconMatcherTest {
         TestCase("Doodh packet 500ml", "milk_bottle", "Hinglish - Doodh (Milk)"),
         TestCase("Chawal 5kg bag", "cooked_rice", "Hinglish - Chawal (Rice)"),
         TestCase("Chakki fresh Atta 10kg", "bowl_flour", "Hinglish - Atta (Flour)"),
-        TestCase("Desi Cow Ghee 500ml", "ghee_jar", "Hinglish - Ghee"),
+        TestCase("Desi Cow Ghee 500ml", "jar", "Hinglish - Ghee"),
         TestCase("Safed Makhan 200g", "butter", "Hinglish - Makhan (Butter)"),
         TestCase("Chai patti 250g", "tea_cup", "Hinglish - Chai (Tea)"),
         TestCase("Tata Namak 1kg", "salt", "Hinglish - Namak (Salt)"),
@@ -192,13 +192,15 @@ class ProductIconMatcherTest {
 
     @Test
     fun testDairyProductsAndMilkWordGuard() {
+        assertEquals(305, ProductIconCatalog.ITEMS.size)
         val dairyCases = listOf(
-            "Nandini Pure Ghee 500ml" to "ghee_jar",
+            "Nandini Pure Ghee 500ml" to "jar",
             "Amul Butter 100g" to "butter",
             "Fresh Paneer 200g" to "paneer_pack",
             "Mother Dairy Curd 400g" to "fondue",
             "Britannia Cheese Slices" to "cheese",
             "Farm Eggs Tray of 6" to "egg",
+            "Mixed Pickle 400g" to "jar",
             "Amul Gold Milk 500ml" to "milk_bottle"
         )
         for ((name, expected) in dairyCases) {
@@ -394,6 +396,6 @@ class ProductIconMatcherTest {
             fail("Found ${brokenIcons.size} broken icons in catalog:\n" + brokenIcons.joinToString("\n"))
         }
 
-        assertEquals("All ${ProductIconCatalog.ITEMS.size} icons must be verified", 304, ProductIconCatalog.ITEMS.size)
+        assertEquals("All ${ProductIconCatalog.ITEMS.size} icons must be verified", 305, ProductIconCatalog.ITEMS.size)
     }
 }

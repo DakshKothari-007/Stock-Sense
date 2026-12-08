@@ -2822,6 +2822,15 @@ object ProductIconCatalog {
             nameTa = "வெண்ணெய்",
             keywords = listOf("amul ghee", "cow ghee", "shudh desi ghee", "patanjali ghee", "aashirvaad svasti ghee", "mother dairy ghee", "grb ghee", "butter", "dairy", "दूध से बने पदार्थ", "मक्खन", "பால் பொருட்கள்", "வெண்ணெய்")
         ),
+        ProductIconItem(
+            iconKey = "jar",
+            drawableRes = R.drawable.ic_prod_jar,
+            department = ProductDepartment.DAIRY,
+            nameEn = "jar",
+            nameHi = "मर्तबान",
+            nameTa = "ஜாடி",
+            keywords = listOf("ghee", "desi ghee", "pure ghee", "jar", "pickle", "achar", "jam", "murabba", "घी", "நெய்", "अचार")
+        ),
     )
 
     val BY_KEY: Map<String, ProductIconItem> = ITEMS.associateBy { it.iconKey }
