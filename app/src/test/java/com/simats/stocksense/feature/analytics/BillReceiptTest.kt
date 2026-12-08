@@ -147,19 +147,20 @@ class BillReceiptTest {
         val plainText = ReceiptFormatter.formatPlainTextBill(bill)
 
         // Shop name & bill identifiers
-        assertTrue(plainText.contains("Krishna Supermarket"))
+        assertTrue(plainText.contains("KRISHNA SUPERMARKET"))
         assertTrue(plainText.contains("APP-20261124-001"))
         assertTrue(plainText.contains("24 Nov 2026, 08:30 AM"))
 
-        // Item details
+        // Item details (two-line format)
         assertTrue(plainText.contains("Amul Butter 500g"))
         assertTrue(plainText.contains("Tata Salt 1kg"))
 
         // Totals & Thank you message
-        assertTrue(plainText.contains("RECEIPT"))
+        assertTrue(plainText.contains("Items: "))
+        assertTrue(plainText.contains("Qty: "))
         assertTrue(plainText.contains("TOTAL:"))
         assertTrue(plainText.contains("350"))
-        assertTrue(plainText.contains("Thank you for shopping with us!"))
+        assertTrue(plainText.contains("Thank you for shopping!"))
     }
 
     @Test

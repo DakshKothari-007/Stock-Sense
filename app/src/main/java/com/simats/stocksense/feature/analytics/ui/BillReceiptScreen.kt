@@ -257,7 +257,7 @@ fun BillReceiptScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("Billed by", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = PaperMuted)
+                                    Text("Cashier", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = PaperMuted)
                                     Text(
                                         text = billedBy,
                                         fontFamily = FontFamily.Monospace,
@@ -269,9 +269,10 @@ fun BillReceiptScreen(
 
                             DottedDivider()
 
-                            // 3. Table Header: ITEM QTY RATE AMOUNT
+                            // 3. Table Header: ITEM | AMOUNT
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
@@ -279,41 +280,20 @@ fun BillReceiptScreen(
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = PaperInk,
-                                    modifier = Modifier.weight(0.42f)
-                                )
-                                Text(
-                                    text = "QTY",
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = PaperInk,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.weight(0.14f)
-                                )
-                                Text(
-                                    text = "RATE",
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = PaperInk,
-                                    textAlign = TextAlign.End,
-                                    modifier = Modifier.weight(0.21f)
+                                    color = PaperInk
                                 )
                                 Text(
                                     text = "AMOUNT",
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = PaperInk,
-                                    textAlign = TextAlign.End,
-                                    modifier = Modifier.weight(0.23f)
+                                    color = PaperInk
                                 )
                             }
 
                             DottedDivider()
 
-                            // 4. Line Items List
+                            // 4. Two-Line Items List
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -328,42 +308,33 @@ fun BillReceiptScreen(
                                     )
                                 } else {
                                     bill.items.forEach { item ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.Top
-                                        ) {
+                                        Column(modifier = Modifier.fillMaxWidth()) {
                                             Text(
                                                 text = item.name,
                                                 fontFamily = FontFamily.Monospace,
                                                 fontSize = 11.sp,
-                                                color = PaperInk,
-                                                modifier = Modifier.weight(0.42f)
+                                                color = PaperInk
                                             )
-                                            Text(
-                                                text = item.quantity.toString(),
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 11.sp,
-                                                color = PaperInk,
-                                                textAlign = TextAlign.Center,
-                                                modifier = Modifier.weight(0.14f)
-                                            )
-                                            Text(
-                                                text = ReceiptFormatter.formatAmount(item.unitPrice),
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 11.sp,
-                                                color = PaperMuted,
-                                                textAlign = TextAlign.End,
-                                                modifier = Modifier.weight(0.21f)
-                                            )
-                                            Text(
-                                                text = ReceiptFormatter.formatAmount(item.lineTotal),
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = PaperInk,
-                                                textAlign = TextAlign.End,
-                                                modifier = Modifier.weight(0.23f)
-                                            )
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(start = 10.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text(
+                                                    text = "${item.quantity} x ${ReceiptFormatter.formatPlainAmount(item.unitPrice)}",
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontSize = 11.sp,
+                                                    color = PaperMuted
+                                                )
+                                                Text(
+                                                    text = ReceiptFormatter.formatPlainAmount(item.lineTotal),
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = PaperInk
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -371,14 +342,27 @@ fun BillReceiptScreen(
 
                             DottedDivider()
 
-                            // 5. Sub total, Bundle discount, TOTAL, YOU SAVED
+                            // 5. Items & Qty, Sub total, Bundle discount, TOTAL, You saved
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Items: ${bill.items.size}", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = PaperMuted)
+                                Text(
+                                    text = "Qty: ${bill.items.sumOf { it.quantity }}",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    color = PaperMuted
+                                )
+                            }
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text("Sub total", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = PaperMuted)
                                 Text(
-                                    text = ReceiptFormatter.formatAmount(subtotal),
+                                    text = ReceiptFormatter.formatPlainAmount(subtotal),
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 11.sp,
                                     color = PaperInk
@@ -398,7 +382,7 @@ fun BillReceiptScreen(
                                         color = PaperInk
                                     )
                                     Text(
-                                        text = "-${ReceiptFormatter.formatAmount(bill.bundleDiscount)}",
+                                        text = "-${ReceiptFormatter.formatPlainAmount(bill.bundleDiscount)}",
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,

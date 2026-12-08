@@ -204,12 +204,11 @@ object ReceiptPdfGenerator {
             false
         }
 
-        val leftMargin = 12f
-        val rightMargin = (PAGE_WIDTH_POINTS - 12).toFloat()
+        val leftMargin = 11f
+        val rightMargin = (PAGE_WIDTH_POINTS - 11).toFloat()
         val contentWidth = rightMargin - leftMargin
         val centerX = PAGE_WIDTH_POINTS / 2f
-        val itemColWidth = 94f
-        val itemLineHeight = 9.5f
+        val itemLineHeight = 9.8f
         val itemSpacing = 4.5f
 
         val shopTitle = bill.shopName.ifBlank { "StockSense Store" }.uppercase()
@@ -217,9 +216,10 @@ object ReceiptPdfGenerator {
         val locationLines = if (!bill.location.isNullOrBlank()) wrapText(bill.location.trim(), subtitlePaint, contentWidth) else emptyList()
         val billedBy = bill.billedBy?.takeIf { it.isNotBlank() } ?: "Owner"
         val subtotal = if (bill.bundleDiscount > 0.0) bill.totalAmount + bill.bundleDiscount else bill.totalAmount
+        val totalQty = bill.items.sumOf { it.quantity }
 
         val wrappedItems = bill.items.map { item ->
-            Pair(item, wrapText(item.name, bodyPaint, itemColWidth))
+            Pair(item, wrapText(item.name, bodyPaint, contentWidth))
         }
 
         var itemsHeight = 0f
@@ -227,19 +227,20 @@ object ReceiptPdfGenerator {
             itemsHeight = 14f
         } else {
             for ((_, lines) in wrappedItems) {
-                itemsHeight += itemLineHeight + ((lines.size - 1) * itemLineHeight) + itemSpacing
+                // Name lines (1+) plus 1 indented qty x rate / amount line
+                itemsHeight += ((lines.size + 1) * itemLineHeight) + itemSpacing
             }
         }
 
         var headerHeight = 18f + (shopTitleLines.size * 13f) + (locationLines.size * 10f)
         if (!bill.gstin.isNullOrBlank()) headerHeight += 10f
-        headerHeight += 10f /* dash */ + 11f /* bill no */ + 11f /* date */ + 12f /* billed by */ + 10f /* dash */ + 11f /* table header */ + 10f /* dash */
+        headerHeight += 10f /* dash */ + 11f /* bill no */ + 11f /* date */ + 12f /* cashier */ + 10f /* dash */ + 11f /* table header */ + 10f /* dash */
 
-        var footerHeight = 8f + 10f /* dash */ + 12f /* subtotal */
+        var footerHeight = 8f + 10f /* dash */ + 12f /* items & qty */ + 12f /* subtotal */
         if (bill.bundleDiscount > 0.0) footerHeight += 12f /* bundle discount */
-        footerHeight += 10f /* dash */ + 15f /* TOTAL */
-        if (bill.bundleDiscount > 0.0) footerHeight += 13f /* YOU SAVED */
-        footerHeight += 10f /* dash */ + 11f /* Thank you */ + 11f /* Visit again */ + 28f /* barcode + bottom zigzag */
+        footerHeight += 10f /* dash */ + 15f /* TOTAL */ + 10f /* dash */
+        if (bill.bundleDiscount > 0.0) footerHeight += 13f /* You saved */
+        footerHeight += 11f /* Thank you */ + 11f /* Visit again */ + 28f /* barcode + bottom zigzag */
 
         val pageHeight = max(210, (headerHeight + itemsHeight + footerHeight).toInt())
         val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH_POINTS, pageHeight, 1).create()
@@ -302,22 +303,17 @@ object ReceiptPdfGenerator {
         currentY += 11f
         canvas.drawText("Date: ${bill.dateFormatted}", leftMargin, currentY, metaPaint)
         currentY += 11f
-        canvas.drawText("Billed by: $billedBy", leftMargin, currentY, metaPaint)
+        canvas.drawText("Cashier: $billedBy", leftMargin, currentY, metaPaint)
         currentY += 10f
 
         canvas.drawLine(leftMargin, currentY, rightMargin, currentY, dashPaint)
         currentY += 11f
 
-        // Items header: ITEM QTY RATE AMOUNT
-        val colQtyX = 122f
-        val colRateX = 166f
+        // Items header: ITEM | AMOUNT
         val colAmountX = rightMargin
         val headerRight = Paint(headerPaint).apply { textAlign = Paint.Align.RIGHT }
-        val headerCenter = Paint(headerPaint).apply { textAlign = Paint.Align.CENTER }
 
         canvas.drawText("ITEM", leftMargin, currentY, headerPaint)
-        canvas.drawText("QTY", colQtyX, currentY, headerCenter)
-        canvas.drawText("RATE", colRateX, currentY, headerRight)
         canvas.drawText("AMOUNT", colAmountX, currentY, headerRight)
         currentY += 6f
 
@@ -325,23 +321,21 @@ object ReceiptPdfGenerator {
         currentY += 11f
 
         val bodyRight = Paint(bodyPaint).apply { textAlign = Paint.Align.RIGHT }
-        val bodyCenter = Paint(bodyPaint).apply { textAlign = Paint.Align.CENTER }
+        val bodyBoldRight = Paint(metaBoldPaint).apply { textAlign = Paint.Align.RIGHT }
 
         if (wrappedItems.isEmpty()) {
             canvas.drawText("No items in this bill", leftMargin, currentY, bodyPaint)
             currentY += 14f
         } else {
             for ((item, lines) in wrappedItems) {
-                val firstY = currentY
-                canvas.drawText(lines.firstOrNull() ?: "", leftMargin, firstY, bodyPaint)
-                canvas.drawText(item.quantity.toString(), colQtyX, firstY, bodyCenter)
-                canvas.drawText(formatPdfAmount(item.unitPrice, supportsRupee), colRateX, firstY, bodyRight)
-                canvas.drawText(formatPdfAmount(item.lineTotal, supportsRupee), colAmountX, firstY, bodyRight)
-
-                for (i in 1 until lines.size) {
+                for (line in lines) {
+                    canvas.drawText(line, leftMargin, currentY, bodyPaint)
                     currentY += itemLineHeight
-                    canvas.drawText(lines[i], leftMargin, currentY, bodyPaint)
                 }
+                val qtyRateText = "${item.quantity} x ${ReceiptFormatter.formatPlainAmount(item.unitPrice)}"
+                val lineAmtText = ReceiptFormatter.formatPlainAmount(item.lineTotal)
+                canvas.drawText(qtyRateText, leftMargin + 8f, currentY, metaPaint)
+                canvas.drawText(lineAmtText, colAmountX, currentY, bodyBoldRight)
                 currentY += itemLineHeight + itemSpacing
             }
         }
@@ -350,14 +344,18 @@ object ReceiptPdfGenerator {
         canvas.drawLine(leftMargin, currentY, rightMargin, currentY, dashPaint)
         currentY += 11f
 
-        // Sub total & Bundle discount
+        // Items & Qty + Sub total & Bundle discount
+        canvas.drawText("Items: ${bill.items.size}", leftMargin, currentY, metaPaint)
+        canvas.drawText("Qty: $totalQty", colAmountX, currentY, bodyRight)
+        currentY += 12f
+
         canvas.drawText("Sub total", leftMargin, currentY, metaPaint)
-        canvas.drawText(formatPdfAmount(subtotal, supportsRupee), colAmountX, currentY, bodyRight)
+        canvas.drawText(ReceiptFormatter.formatPlainAmount(subtotal), colAmountX, currentY, bodyRight)
         currentY += 12f
 
         if (bill.bundleDiscount > 0.0) {
             canvas.drawText("Bundle discount", leftMargin, currentY, metaBoldPaint)
-            canvas.drawText("-${formatPdfAmount(bill.bundleDiscount, supportsRupee)}", colAmountX, currentY, bodyRight)
+            canvas.drawText("-${ReceiptFormatter.formatPlainAmount(bill.bundleDiscount)}", colAmountX, currentY, bodyBoldRight)
             currentY += 12f
         }
 
@@ -367,15 +365,15 @@ object ReceiptPdfGenerator {
         // TOTAL
         canvas.drawText("TOTAL", leftMargin, currentY, totalLabelPaint)
         canvas.drawText(formatPdfAmount(bill.totalAmount, supportsRupee), colAmountX, currentY, totalAmountPaint)
-        currentY += 13f
-
-        if (bill.bundleDiscount > 0.0) {
-            canvas.drawText("YOU SAVED ${formatPdfAmount(bill.bundleDiscount, supportsRupee)}", centerX, currentY, savedPaint)
-            currentY += 12f
-        }
+        currentY += 10f
 
         canvas.drawLine(leftMargin, currentY, rightMargin, currentY, dashPaint)
-        currentY += 11f
+        currentY += 12f
+
+        if (bill.bundleDiscount > 0.0) {
+            canvas.drawText("You saved ${formatPdfAmount(bill.bundleDiscount, supportsRupee)}", centerX, currentY, savedPaint)
+            currentY += 12f
+        }
 
         // Footer
         canvas.drawText("Thank you for shopping!", centerX, currentY, footerPaint)
