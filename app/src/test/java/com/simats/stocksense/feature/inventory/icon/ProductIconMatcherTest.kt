@@ -191,6 +191,27 @@ class ProductIconMatcherTest {
     }
 
     @Test
+    fun testDairyProductsAndMilkWordGuard() {
+        val dairyCases = listOf(
+            "Nandini Pure Ghee 500ml" to "ghee_jar",
+            "Amul Butter 100g" to "butter",
+            "Fresh Paneer 200g" to "paneer_pack",
+            "Mother Dairy Curd 400g" to "fondue",
+            "Britannia Cheese Slices" to "cheese",
+            "Farm Eggs Tray of 6" to "egg",
+            "Amul Gold Milk 500ml" to "milk_bottle"
+        )
+        for ((name, expected) in dairyCases) {
+            val actual = ProductIconMatcher.match(name, "Dairy")?.iconKey
+            assertEquals("Failed for '$name'", expected, actual)
+        }
+        // Brand name or Dairy category alone never picks milk_bottle
+        assertNotEquals("milk_bottle", ProductIconMatcher.match("Nandini Special", "Dairy")?.iconKey)
+        assertNotEquals("milk_bottle", ProductIconMatcher.match("Amul Special", "Dairy")?.iconKey)
+        assertNotEquals("milk_bottle", ProductIconMatcher.match("Mother Dairy Special", "Dairy")?.iconKey)
+    }
+
+    @Test
     fun testSpecificity_chickenCurryCutGetsChicken() {
         val result = ProductIconMatcher.match("Fresh Chicken Curry Cut 500g")
         assertNotNull(result)

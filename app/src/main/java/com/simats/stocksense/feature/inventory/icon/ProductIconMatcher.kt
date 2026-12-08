@@ -147,8 +147,13 @@ object ProductIconMatcher {
         var bestItem: ProductIconItem? = null
         var bestScore = 0.0f
 
+        val hasMilkWord = tokens.any { it in ProductIconRules.MILK_REQUIRED_WORDS }
+
         for (item in ProductIconCatalog.ITEMS) {
             if (isNonFoodCategory && item.department != catDept && item.department != ProductDepartment.GENERAL) {
+                continue
+            }
+            if (item.iconKey == "milk_bottle" && !hasMilkWord) {
                 continue
             }
 

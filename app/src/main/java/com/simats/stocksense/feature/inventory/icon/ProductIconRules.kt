@@ -66,6 +66,10 @@ object ProductIconRules {
                 PriorityRule("dettol antiseptic", "bath_soap"),
                 PriorityRule("dettol soap", "bath_soap"),
                 PriorityRule("dettol handwash", "lotion_bottle"),
+                PriorityRule("dental cream", "toothbrush"),
+                PriorityRule("face cream", "lotion_bottle"),
+                PriorityRule("skin cream", "lotion_bottle"),
+                PriorityRule("cold cream", "lotion_bottle"),
                 PriorityRule("body wash", "lotion_bottle"),
                 PriorityRule("hand wash", "lotion_bottle"),
                 PriorityRule("nail polish", "nail_polish"),
@@ -98,9 +102,31 @@ object ProductIconRules {
             ).sortedByDescending { it.phrase.length }
         ),
         PriorityGroup(
-            name = "food_beverage_phrases",
+            name = "dairy_and_beverages",
             isFoodBeverage = true,
             rules = listOf(
+                PriorityRule("pure ghee", "ghee_jar"),
+                PriorityRule("desi ghee", "ghee_jar"),
+                PriorityRule("cow ghee", "ghee_jar"),
+                PriorityRule("ghee", "ghee_jar"),
+                PriorityRule("ice cream", "ice_cream"),
+                PriorityRule("fresh cream", "butter"),
+                PriorityRule("cooking cream", "butter"),
+                PriorityRule("whipping cream", "butter"),
+                PriorityRule("cream", "butter"),
+                PriorityRule("butter", "butter"),
+                PriorityRule("makhan", "butter"),
+                PriorityRule("paneer", "paneer_pack"),
+                PriorityRule("cheese slices", "cheese"),
+                PriorityRule("cheese", "cheese"),
+                PriorityRule("curd", "fondue"),
+                PriorityRule("dahi", "fondue"),
+                PriorityRule("yogurt", "fondue"),
+                PriorityRule("yoghurt", "fondue"),
+                PriorityRule("thayir", "fondue"),
+                PriorityRule("buttermilk", "cup_with_straw"),
+                PriorityRule("lassi", "cup_with_straw"),
+                PriorityRule("chaas", "cup_with_straw"),
                 PriorityRule("sunflower oil", "canned_food"),
                 PriorityRule("mustard oil", "canned_food"),
                 PriorityRule("coconut oil", "canned_food"),
@@ -137,9 +163,12 @@ object ProductIconRules {
                 PriorityRule("full cream milk", "milk_bottle"),
                 PriorityRule("cow milk", "milk_bottle"),
                 PriorityRule("amul milk", "milk_bottle"),
-                PriorityRule("amul taaza", "milk_bottle"),
-                PriorityRule("amul gold", "milk_bottle"),
-                PriorityRule("aavin", "milk_bottle"),
+                PriorityRule("milk", "milk_bottle"),
+                PriorityRule("doodh", "milk_bottle"),
+                PriorityRule("dudh", "milk_bottle"),
+                PriorityRule("paal", "milk_bottle"),
+                PriorityRule("दूध", "milk_bottle"),
+                PriorityRule("பால்", "milk_bottle"),
                 PriorityRule("eggs", "egg"),
                 PriorityRule("egg", "egg"),
                 PriorityRule("water", "water_drop")
@@ -147,7 +176,9 @@ object ProductIconRules {
         )
     )
 
-    val BLOCKED_AMBIGUOUS_TOKENS = setOf("glass", "bar", "drop", "oil")
+    val BLOCKED_AMBIGUOUS_TOKENS = setOf("glass", "bar", "drop", "oil", "nandini", "amul", "aavin", "mother")
+
+    val MILK_REQUIRED_WORDS = setOf("milk", "doodh", "dudh", "paal", "दूध", "பால்")
 
     val FOOD_DEPARTMENTS = setOf(
         ProductDepartment.FRUITS,

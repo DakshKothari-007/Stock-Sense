@@ -17,7 +17,7 @@ enum class ProductDepartment(
 ) {
     FRUITS("fruits", "Fruits", R.drawable.ic_prod_apple, Color(0xFFFFF1F2), Color(0xFF4C1D24), Color(0xFFE11D48)),
     VEGETABLES("vegetables", "Vegetables", R.drawable.ic_prod_potato, Color(0xFFF3E8FF), Color(0xFF3B0764), Color(0xFF7E22CE)),
-    DAIRY("dairy", "Dairy & Eggs", R.drawable.ic_prod_milk_bottle, Color(0xFFF0F9FF), Color(0xFF164E63), Color(0xFF0284C7)),
+    DAIRY("dairy", "Dairy & Eggs", R.drawable.ic_prod_butter, Color(0xFFF0F9FF), Color(0xFF164E63), Color(0xFF0284C7)),
     BAKERY("bakery", "Bakery", R.drawable.ic_prod_bread, Color(0xFFFFFBEB), Color(0xFF451A03), Color(0xFFD97706)),
     SNACKS("snacks", "Snacks", R.drawable.ic_prod_cookie, Color(0xFFFFF7ED), Color(0xFF431407), Color(0xFFEA580C)),
     SWEETS("sweets", "Sweets", R.drawable.ic_prod_chocolate, Color(0xFFFDF2F8), Color(0xFF500724), Color(0xFFDB2777)),
