@@ -55,6 +55,7 @@ import com.simats.stocksense.feature.dashboard.ui.MainScreen
 import com.simats.stocksense.feature.dashboard.ui.NotificationsScreen
 import com.simats.stocksense.feature.dashboard.ui.HelpSupportScreen
 import com.simats.stocksense.feature.dashboard.ui.SettingsScreen
+import com.simats.stocksense.feature.dashboard.ui.StaffScreen
 import com.simats.stocksense.feature.dashboard.viewmodel.MainViewModel
 import com.simats.stocksense.feature.inventory.ui.AddProductScreen
 import com.simats.stocksense.feature.inventory.ui.EditProductScreen
@@ -500,6 +501,11 @@ fun StockSenseAppNavigation(
                         launchSingleTop = true
                     }
                 },
+                onStaffClick = {
+                    navController.navigate("staff") {
+                        launchSingleTop = true
+                    }
+                },
                 onSettingsClick = {
                     navController.navigate("settings") {
                         launchSingleTop = true
@@ -586,6 +592,13 @@ fun StockSenseAppNavigation(
                     }
                 },
                 viewModel = authViewModel
+            )
+        }
+        composable("staff") {
+            StaffScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
             )
         }
         composable("settings") {

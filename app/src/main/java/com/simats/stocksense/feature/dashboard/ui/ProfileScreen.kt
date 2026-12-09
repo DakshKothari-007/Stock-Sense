@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -56,6 +57,7 @@ fun ProfileContent(
     onUpdateProfile: (String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, cb -> cb(true, null) },
     onResetPassword: (String, String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, _, cb -> cb(true, null) },
     onAvatarClick: () -> Unit = {},
+    onStaffClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
     onDeleteAccountClick: () -> Unit = {}
@@ -1387,7 +1389,67 @@ fun ProfileContent(
                 }
             }
 
-            // 6. Settings Option Card
+            // 6. Staff Management Option Card
+            BoldCard(
+                modifier = Modifier.fillMaxWidth(),
+                backgroundColor = CardWhite,
+                borderColor = InkDark,
+                borderWidth = 2.dp,
+                shadowOffset = 3.dp,
+                onClick = { onStaffClick() },
+                contentPadding = PaddingValues(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(SoftLightBlue)
+                                .border(1.5.dp, InkDark, RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Group,
+                                contentDescription = "Staff",
+                                tint = OnPastelIcon,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = "Staff",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = InkDark,
+                                fontSize = 15.sp
+                            )
+                            Text(
+                                text = "Manage web POS staff accounts",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MutedInk,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+
+                    Canvas(modifier = Modifier.size(10.dp)) {
+                        val path = Path().apply {
+                            moveTo(size.width * 0.2f, size.height * 0.1f)
+                            lineTo(size.width * 0.8f, size.height * 0.5f)
+                            lineTo(size.width * 0.2f, size.height * 0.9f)
+                        }
+                        drawPath(path = path, color = InkDark, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    }
+                }
+            }
+
+            // 7. Settings Option Card
             BoldCard(
                 modifier = Modifier.fillMaxWidth(),
                 backgroundColor = CardWhite,

@@ -47,6 +47,7 @@ fun MainScreen(
     onInventoryImportedClick: () -> Unit = {},
     onAddProductClick: () -> Unit = {},
     onAvatarClick: () -> Unit = {},
+    onStaffClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onResetPassword: (String, String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, _, cb -> cb(true, null) },
     onSignOutClick: () -> Unit = {},
@@ -158,6 +159,7 @@ fun MainScreen(
                                     },
                                     onResetPassword = onResetPassword,
                                     onAvatarClick = onAvatarClick,
+                                    onStaffClick = onStaffClick,
                                     onSettingsClick = onSettingsClick,
                                     onSignOutClick = onSignOutClick,
                                     onDeleteAccountClick = onDeleteAccountClick
