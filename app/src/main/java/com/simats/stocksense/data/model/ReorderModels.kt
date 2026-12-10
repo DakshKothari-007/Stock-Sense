@@ -133,7 +133,11 @@ data class PurchaseOrderItemDto(
     @SerializedName("quantity") val quantity: Int? = 0,
     @SerializedName("cost_price") val costPrice: Double? = null,
     @SerializedName("line_estimated_cost") val lineEstimatedCost: Double? = null,
-    @SerializedName("current_stock") val currentStock: Int? = null
+    @SerializedName("current_stock") val currentStock: Int? = null,
+    @SerializedName("mfg_date") val mfgDate: String? = null,
+    @SerializedName("expiry_date") val expiryDate: String? = null,
+    @SerializedName("days_to_expiry") val daysToExpiry: Int? = null,
+    @SerializedName("expiry_status") val expiryStatus: String? = null
 ) {
     val displayName: String get() = name ?: productName ?: "—"
     val resolvedIconKey: String? get() = iconKey ?: icon
@@ -168,5 +172,21 @@ data class OrderActionResponse(
     @SerializedName("status") val status: Boolean? = false,
     @SerializedName("message") val message: String? = null,
     @SerializedName("data") val data: Any? = null
+)
+
+data class ReceiveWarningDto(
+    @SerializedName("product_id") val productId: Int? = null,
+    @SerializedName("name") val name: String? = null,
+    @SerializedName("message") val message: String? = null
+)
+
+data class ReceiveOrderResponseData(
+    @SerializedName("warnings") val warnings: List<ReceiveWarningDto>? = emptyList()
+)
+
+data class ReceiveOrderResponse(
+    @SerializedName("status") val status: Boolean? = false,
+    @SerializedName("message") val message: String? = null,
+    @SerializedName("data") val data: ReceiveOrderResponseData? = null
 )
 

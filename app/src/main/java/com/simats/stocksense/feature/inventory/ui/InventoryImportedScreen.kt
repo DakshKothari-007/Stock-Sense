@@ -49,6 +49,7 @@ fun InventoryImportedScreen(
     val stockAdded = execResult?.stockAdded ?: "—"
     val skippedRowsCount = execResult?.skippedRows ?: execResult?.skippedCount ?: 0
     val outOfStockProducts = execResult?.outOfStockProducts ?: emptyList()
+    val expiryWarnings = execResult?.warnings ?: emptyList()
     val correctedSkipped = execResult?.correctedSkippedText ?: "—"
     val totalActiveProducts = execResult?.totalActiveProducts?.toString() ?: "—"
     val newInventoryValue = execResult?.newInventoryValue ?: "—"
@@ -273,6 +274,37 @@ fun InventoryImportedScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = OnPastelMuted,
                                     fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 4b-exp. Expiry Warnings Card (if any)
+                if (expiryWarnings.isNotEmpty()) {
+                    BoldCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        backgroundColor = SoftPink,
+                        borderColor = InkDark,
+                        borderWidth = 2.dp,
+                        shadowOffset = 3.dp,
+                        contentPadding = PaddingValues(14.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "Expiry warnings",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = StatusDangerRed,
+                                fontSize = 14.sp
+                            )
+                            expiryWarnings.forEach { w ->
+                                Text(
+                                    text = "${w.name ?: "Product"}: ${w.message.orEmpty()}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = StatusDangerRed,
+                                    fontSize = 12.sp
                                 )
                             }
                         }

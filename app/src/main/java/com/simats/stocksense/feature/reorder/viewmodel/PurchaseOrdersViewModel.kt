@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.simats.stocksense.core.network.NetworkClient
 import com.simats.stocksense.data.model.PurchaseOrderDto
 import com.simats.stocksense.data.model.ReceiveOrderItemRequest
+import com.simats.stocksense.data.model.ReceiveWarningDto
 import com.simats.stocksense.data.model.ReorderPaginationDto
 import com.simats.stocksense.data.repository.ReorderRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +37,8 @@ data class PurchaseOrdersUiState(
     val currentPage: Int = 1,
 
     // Currently viewed order for Order Detail Screen
-    val selectedOrder: PurchaseOrderDto? = null
+    val selectedOrder: PurchaseOrderDto? = null,
+    val receiveWarnings: List<ReceiveWarningDto> = emptyList()
 )
 
 class PurchaseOrdersViewModel(
@@ -164,6 +166,10 @@ class PurchaseOrdersViewModel(
         }
     }
 
+    fun clearReceiveWarnings() {
+        _uiState.update { it.copy(receiveWarnings = emptyList()) }
+    }
+
     fun selectOrder(order: PurchaseOrderDto) {
         _uiState.update {
             it.copy(
@@ -216,7 +222,7 @@ class PurchaseOrdersViewModel(
         viewModelScope.launch {
             val result = repository.receiveOrder(targetId, items = items)
             result.fold(
-                onSuccess = { msg ->
+                onSuccess = { res ->
                     val nowFormatted = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH).format(Date())
                     val updatedOrder = order.copy(status = "received", receivedAt = nowFormatted)
 
@@ -226,13 +232,14 @@ class PurchaseOrdersViewModel(
                         }
                         current.copy(
                             isActionRunning = false,
-                            actionSuccessMessage = msg,
+                            actionSuccessMessage = res.message,
                             actionErrorMessage = null,
                             completedActionMessage = "Order received",
                             isSelectedOrderDeleted = false,
                             orders = updatedList,
                             selectedOrder = updatedOrder,
-                            placedOrdersCount = maxOf(0, current.placedOrdersCount - 1)
+                            placedOrdersCount = maxOf(0, current.placedOrdersCount - 1),
+                            receiveWarnings = res.warnings
                         )
                     }
                     com.simats.stocksense.data.repository.DashboardRepository.markStale()

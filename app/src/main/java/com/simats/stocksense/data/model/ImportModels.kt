@@ -187,7 +187,8 @@ data class ImportExecuteData(
     @SerializedName("new_inventory_value") val newInventoryValue: String? = "₹0",
     @SerializedName("new_inventory_value_raw") val newInventoryValueRaw: Double? = 0.0,
     @SerializedName("out_of_stock_products") val outOfStockProducts: List<ImportOutOfStockProduct>? = emptyList(),
-    @SerializedName("out_of_stock_count") val outOfStockCount: Int? = 0
+    @SerializedName("out_of_stock_count") val outOfStockCount: Int? = 0,
+    @SerializedName("warnings") val warnings: List<ReceiveWarningDto>? = emptyList()
 )
 
 // 5. History Response

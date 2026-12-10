@@ -133,13 +133,18 @@ class ReorderRepository(
         }
     }
 
+    data class ReceiveOrderResult(
+        val message: String,
+        val warnings: List<ReceiveWarningDto> = emptyList()
+    )
+
     /**
      * Receives a purchase order via POST /reorder/receive.php.
      */
     suspend fun receiveOrder(
         orderId: Int,
         items: List<ReceiveOrderItemRequest>? = null
-    ): Result<String> = withContext(Dispatchers.IO) {
+    ): Result<ReceiveOrderResult> = withContext(Dispatchers.IO) {
         try {
             val response = apiService.receiveOrder(
                 OrderActionRequest(
@@ -150,7 +155,12 @@ class ReorderRepository(
             if (response.isSuccessful) {
                 val body = response.body()
                 if (body != null && body.status == true) {
-                    Result.success(body.message ?: "Order received successfully.")
+                    Result.success(
+                        ReceiveOrderResult(
+                            message = body.message ?: "Order received successfully.",
+                            warnings = body.data?.warnings.orEmpty()
+                        )
+                    )
                 } else {
                     Result.failure(Exception(body?.message ?: "Failed to receive order."))
                 }

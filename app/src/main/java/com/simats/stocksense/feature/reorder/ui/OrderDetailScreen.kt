@@ -350,6 +350,29 @@ fun OrderDetailScreen(
                     val pid = item.productId
                     if (status == "placed" && pid != null) {
                         val cur = itemDates[pid] ?: ("" to "")
+                        if (!item.expiryDate.isNullOrBlank()) {
+                            val formattedDate = remember(item.expiryDate) {
+                                try {
+                                    val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ENGLISH)
+                                    val fmt = java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH)
+                                    parser.parse(item.expiryDate)?.let { fmt.format(it) } ?: item.expiryDate
+                                } catch (_: Exception) {
+                                    item.expiryDate
+                                }
+                            }
+                            val statusPart = item.expiryStatus?.takeIf { it.isNotBlank() && it != "none" }?.let { ", $it" } ?: ""
+                            val hintColor = when (item.expiryStatus) {
+                                "expired" -> StatusDangerRed
+                                "urgent", "watch" -> StatusLowStock
+                                else -> MutedInk
+                            }
+                            Text(
+                                text = "Current expiry: $formattedDate$statusPart",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = hintColor
+                            )
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -618,6 +641,31 @@ fun OrderDetailScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+        }
+
+        // Expiry Warnings Dialog after receiving
+        if (uiState.receiveWarnings.isNotEmpty()) {
+            AlertDialog(
+                onDismissRequest = { viewModel.clearReceiveWarnings() },
+                title = { Text("Expiry warnings", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        uiState.receiveWarnings.forEach { w ->
+                            Text(
+                                text = "${w.name ?: "Product"}: ${w.message.orEmpty()}",
+                                color = StatusDangerRed,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.clearReceiveWarnings() }) {
+                        Text("OK", fontWeight = FontWeight.Bold)
+                    }
+                }
+            )
         }
 
         // Receive Confirm Dialog (Requirement 3)

@@ -44,7 +44,7 @@ interface ReorderApiService {
     @POST("reorder/receive.php")
     suspend fun receiveOrder(
         @Body request: OrderActionRequest
-    ): Response<OrderActionResponse>
+    ): Response<ReceiveOrderResponse>
 
     /**
      * Module 7.5 Cancel Purchase Order
