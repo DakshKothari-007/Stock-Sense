@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -51,6 +52,7 @@ fun NotificationsScreen(
     onReorderClick: ((Int?) -> Unit)? = null,
     onInsightsClick: (() -> Unit)? = null,
     onInventoryClick: (() -> Unit)? = null,
+    onExpiryPlanClick: (() -> Unit)? = null,
     onSalesAnalyticsClick: () -> Unit = {},
     onAmulMilkClick: () -> Unit = {},
     onMarieBiscuitsClick: () -> Unit = {},
@@ -134,6 +136,28 @@ fun NotificationsScreen(
                     color = InkDark,
                     fontSize = 14.sp
                 )
+
+                // Type Filter Chips
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val types = listOf(
+                        "all" to "All",
+                        "low_stock" to "Low stock",
+                        "expiry" to "Expiry",
+                        "slow_moving" to "Slow moving",
+                        "sales" to "Sales",
+                        "import" to "Import"
+                    )
+                    types.forEach { (key, label) ->
+                        BoldChip(
+                            text = label,
+                            isSelected = uiState.selectedTypeFilter == key,
+                            onClick = { viewModel.selectTypeFilter(key) }
+                        )
+                    }
+                }
 
                 // Error banner with Retry
                 if (uiState.errorMessage != null) {
@@ -246,6 +270,15 @@ fun NotificationsScreen(
                                                 onMarieBiscuitsClick()
                                             }
                                         }
+                                        "expiry" -> {
+                                            if (onExpiryPlanClick != null) {
+                                                onExpiryPlanClick()
+                                            } else if (onInventoryClick != null) {
+                                                onInventoryClick()
+                                            } else {
+                                                onBackClick()
+                                            }
+                                        }
                                         "sales" -> onSalesAnalyticsClick()
                                         "import" -> {
                                             if (onInventoryClick != null) {
@@ -331,6 +364,7 @@ private fun NotificationCard(
                     } else {
                         val iconBg = when (item.type) {
                             "sales" -> SoftLightBlue
+                            "expiry" -> MainYellow
                             "weekly_digest", "digest" -> SoftPeach
                             "import" -> SoftLavender
                             else -> PaleBlue
@@ -345,6 +379,29 @@ private fun NotificationCard(
                             contentAlignment = Alignment.Center
                         ) {
                             when (item.type) {
+                                "expiry" -> {
+                                    Canvas(modifier = Modifier.size(20.dp)) {
+                                        drawCircle(
+                                            color = OnPastelInk,
+                                            radius = size.minDimension * 0.38f,
+                                            style = Stroke(width = 2.dp.toPx())
+                                        )
+                                        drawLine(
+                                            color = OnPastelInk,
+                                            start = Offset(size.width * 0.5f, size.height * 0.5f),
+                                            end = Offset(size.width * 0.5f, size.height * 0.28f),
+                                            strokeWidth = 2.dp.toPx(),
+                                            cap = StrokeCap.Round
+                                        )
+                                        drawLine(
+                                            color = OnPastelInk,
+                                            start = Offset(size.width * 0.5f, size.height * 0.5f),
+                                            end = Offset(size.width * 0.68f, size.height * 0.58f),
+                                            strokeWidth = 2.dp.toPx(),
+                                            cap = StrokeCap.Round
+                                        )
+                                    }
+                                }
                                 "sales" -> {
                                     Canvas(modifier = Modifier.size(20.dp)) {
                                         drawLine(color = OnPastelInk, start = Offset(size.width * 0.2f, size.height * 0.8f), end = Offset(size.width * 0.2f, size.height * 0.5f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)

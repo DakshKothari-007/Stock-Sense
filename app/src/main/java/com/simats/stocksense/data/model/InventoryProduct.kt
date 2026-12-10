@@ -18,5 +18,10 @@ data class InventoryProduct(
     val costPrice: String? = null,
     val rawPrice: Double = 0.0,
     val rawUnits: Int = 0,
-    val description: String? = null
+    val description: String? = null,
+    val mfgDate: String? = null,
+    val expiryDate: String? = null,
+    val daysToExpiry: Int? = null,
+    val expiryStatus: String? = null,
+    val shelfLifeUsedPct: Double? = null
 )

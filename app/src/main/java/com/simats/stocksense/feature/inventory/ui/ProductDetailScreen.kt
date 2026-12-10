@@ -401,6 +401,64 @@ fun ProductDetailScreenContent(
                             }
                         }
 
+                        // 4. Expiry & Shelf Life Card
+                        if (!uiState.product.mfgDate.isNullOrBlank() || !uiState.product.expiryDate.isNullOrBlank() || (!uiState.product.expiryStatus.isNullOrBlank() && uiState.product.expiryStatus != "none")) {
+                            BoldCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                backgroundColor = CardWhite,
+                                borderColor = InkDark,
+                                borderWidth = 2.dp,
+                                shadowOffset = 3.dp,
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Expiry & shelf life",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            color = InkDark
+                                        )
+                                        ExpiryBadge(
+                                            expiryStatus = uiState.product.expiryStatus,
+                                            daysToExpiry = uiState.product.daysToExpiry
+                                        )
+                                    }
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Mfg date", fontSize = 11.sp, color = MutedInk)
+                                            Text(uiState.product.mfgDate ?: "—", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = InkDark)
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Expiry date", fontSize = 11.sp, color = MutedInk)
+                                            Text(uiState.product.expiryDate ?: "—", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = InkDark)
+                                        }
+                                    }
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Status", fontSize = 11.sp, color = MutedInk)
+                                            val stText = uiState.product.expiryStatus?.takeIf { it != "none" }?.replaceFirstChar { it.uppercase() } ?: "—"
+                                            Text(stText, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = InkDark)
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Shelf life used", fontSize = 11.sp, color = MutedInk)
+                                            val pctText = uiState.product.shelfLifeUsedPct?.let { "${Math.round(it)}%" } ?: "—"
+                                            Text(pctText, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = InkDark)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         // 4. Sales History Card
                         BoldCard(
                             modifier = Modifier.fillMaxWidth(),

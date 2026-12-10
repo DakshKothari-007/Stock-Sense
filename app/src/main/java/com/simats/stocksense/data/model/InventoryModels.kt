@@ -40,6 +40,11 @@ data class NetworkInventoryProduct(
     @SerializedName("statusColorHex") val statusColorHex: Long? = null,
     @SerializedName("iconType") val iconType: Int? = null,
     @SerializedName("icon_key") val iconKey: String? = null,
+    @SerializedName("mfg_date") val mfgDate: String? = null,
+    @SerializedName("expiry_date") val expiryDate: String? = null,
+    @SerializedName("days_to_expiry") val daysToExpiry: Int? = null,
+    @SerializedName("expiry_status") val expiryStatus: String? = null,
+    @SerializedName("shelf_life_used_pct") val shelfLifeUsedPct: Double? = null,
     @SerializedName("created_at") val createdAt: String? = null,
     @SerializedName("updated_at") val updatedAt: String? = null
 )
@@ -55,7 +60,9 @@ data class AddProductRequest(
     @SerializedName("min_stock_threshold") val minStockThreshold: Int = 10,
     @SerializedName("status") val status: String? = null,
     @SerializedName("icon_type") val iconType: Int = 2,
-    @SerializedName("icon_key") val iconKey: String? = null
+    @SerializedName("icon_key") val iconKey: String? = null,
+    @SerializedName("mfg_date") val mfgDate: String? = null,
+    @SerializedName("expiry_date") val expiryDate: String? = null
 )
 
 data class UpdateProductRequest(
@@ -72,7 +79,9 @@ data class UpdateProductRequest(
     @SerializedName("status") val status: String? = null,
     @SerializedName("icon_type") val iconType: Int? = null,
     @SerializedName("icon_key") val iconKey: String? = null,
-    @SerializedName("icon_auto") val iconAuto: Boolean? = null
+    @SerializedName("icon_auto") val iconAuto: Boolean? = null,
+    @SerializedName("mfg_date") val mfgDate: String? = null,
+    @SerializedName("expiry_date") val expiryDate: String? = null
 )
 
 data class DeleteProductRequest(
@@ -155,6 +164,11 @@ data class ProductDetailData(
     @SerializedName("statusColorHex") val statusColorHex: Long? = null,
     @SerializedName("iconType") val iconType: Int? = null,
     @SerializedName("icon_key") val iconKey: String? = null,
+    @SerializedName("mfg_date") val mfgDate: String? = null,
+    @SerializedName("expiry_date") val expiryDate: String? = null,
+    @SerializedName("days_to_expiry") val daysToExpiry: Int? = null,
+    @SerializedName("expiry_status") val expiryStatus: String? = null,
+    @SerializedName("shelf_life_used_pct") val shelfLifeUsedPct: Double? = null,
     @SerializedName("stock_cover_days") val stockCoverDays: Double? = null,
     @SerializedName("unitsToReorder") val unitsToReorder: Int? = null,
     @SerializedName("suggested_reorder_units") val suggestedReorderUnits: Int? = null,
@@ -192,5 +206,76 @@ data class DailyProductSalesPoint(
     @SerializedName("revenue") val revenue: Double? = 0.0,
     @SerializedName("height_ratio") val heightRatio: Float? = 0.0f,
     @SerializedName("is_today") val isToday: Boolean? = false
+)
+
+// --- Expiry Offer Plan Models (GET /inventory/expiry_plan.php) ---
+
+data class ExpiryPlanListResponse(
+    @SerializedName("status") val status: Boolean? = false,
+    @SerializedName("message") val message: String? = "",
+    @SerializedName("data") val data: ExpiryPlanListData? = null
+)
+
+data class ExpiryPlanListData(
+    @SerializedName("count") val count: Int? = 0,
+    @SerializedName("items") val items: List<ExpiryPlanItemDto>? = emptyList(),
+    @SerializedName("expired_items") val expiredItems: List<ExpiryExpiredItemDto>? = emptyList(),
+    @SerializedName("on_track_items") val onTrackItems: List<ExpiryOnTrackItemDto>? = emptyList(),
+    @SerializedName("source") val source: String? = null
+)
+
+data class ExpiryPlanRowDto(
+    @SerializedName("date") val date: String? = "",
+    @SerializedName("days_left") val daysLeft: Int? = 0,
+    @SerializedName("discount_pct") val discountPct: Int? = 0,
+    @SerializedName("price") val price: Double? = null,
+    @SerializedName("offer_price") val offerPrice: Double? = null,
+    @SerializedName("profit_per_unit") val profitPerUnit: Double? = null,
+    @SerializedName("is_summary") val isSummary: Boolean? = false,
+    @SerializedName("label") val label: String? = null
+)
+
+data class ExpiryPlanOptionDto(
+    @SerializedName("key") val key: String? = null,
+    @SerializedName("label") val label: String? = null,
+    @SerializedName("peak_discount_pct") val peakDiscountPct: Int? = 0,
+    @SerializedName("rows") val rows: List<ExpiryPlanRowDto>? = emptyList()
+)
+
+data class ExpiryPlanItemDto(
+    @SerializedName("product_id") val productId: Int = 0,
+    @SerializedName("name") val name: String = "",
+    @SerializedName("units") val units: Int = 0,
+    @SerializedName("days_left") val daysLeft: Int = 0,
+    @SerializedName("expiry_status") val expiryStatus: String? = null,
+    @SerializedName("at_risk_units") val atRiskUnits: Int = 0,
+    @SerializedName("value_at_risk") val valueAtRisk: Double = 0.0,
+    @SerializedName("chosen_plan") val chosenPlan: String = "balanced",
+    @SerializedName("today_discount_pct") val todayDiscountPct: Int = 0,
+    @SerializedName("today_price") val todayPrice: Double = 0.0,
+    @SerializedName("rows") val rows: List<ExpiryPlanRowDto>? = emptyList(),
+    @SerializedName("plans") val plans: Map<String, ExpiryPlanOptionDto>? = emptyMap(),
+    @SerializedName("reason") val reason: String? = null,
+    @SerializedName("tip") val tip: String? = null,
+    @SerializedName("pair_product_name") val pairProductName: String? = null,
+    @SerializedName("margin_note") val marginNote: String? = null,
+    @SerializedName("source") val source: String? = "rules"
+)
+
+data class ExpiryExpiredItemDto(
+    @SerializedName("product_id") val productId: Int = 0,
+    @SerializedName("name") val name: String = "",
+    @SerializedName("units") val units: Int = 0,
+    @SerializedName("days_left") val daysLeft: Int? = null,
+    @SerializedName("expiry_status") val expiryStatus: String? = null,
+    @SerializedName("loss_at_cost") val lossAtCost: Double = 0.0,
+    @SerializedName("action") val action: String? = "Remove from shelf"
+)
+
+data class ExpiryOnTrackItemDto(
+    @SerializedName("product_id") val productId: Int? = null,
+    @SerializedName("name") val name: String = "",
+    @SerializedName("days_left") val daysLeft: Int = 0,
+    @SerializedName("note") val note: String? = "no plan"
 )
 

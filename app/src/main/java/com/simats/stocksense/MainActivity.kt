@@ -561,6 +561,12 @@ fun StockSenseAppNavigation(
                         launchSingleTop = true
                     }
                 },
+                onExpiryPlanClick = { pid ->
+                    val route = if (pid != null && pid > 0) "expiry_plan?productId=$pid" else "expiry_plan"
+                    navController.navigate(route) {
+                        launchSingleTop = true
+                    }
+                },
                 insightsViewModel = insightsViewModel,
                 inventoryViewModel = inventoryViewModel,
                 viewModel = mainViewModel
@@ -686,6 +692,11 @@ fun StockSenseAppNavigation(
                 },
                 onInventoryClick = {
                     navController.popBackStack("main", inclusive = false)
+                },
+                onExpiryPlanClick = {
+                    navController.navigate("expiry_plan") {
+                        launchSingleTop = true
+                    }
                 },
                 onSalesAnalyticsClick = {
                     navController.navigate("sales_analytics") {
@@ -1145,6 +1156,10 @@ fun StockSenseAppNavigation(
                             navController.navigate("reorder_recommendation") { launchSingleTop = true }
                         }
                         "insights", "slow_moving" -> navController.navigate("slow_moving_recommendation") { launchSingleTop = true }
+                        "expiry_plan", "plan" -> {
+                            val route = if (productId != null && productId > 0) "expiry_plan?productId=$productId" else "expiry_plan"
+                            navController.navigate(route) { launchSingleTop = true }
+                        }
                         "inventory" -> navController.popBackStack("main", inclusive = false)
                         "sales", "sales_analytics" -> navController.navigate("sales_analytics") { launchSingleTop = true }
                         "purchase_orders" -> navController.navigate("purchase_orders") { launchSingleTop = true }
@@ -1167,6 +1182,21 @@ fun StockSenseAppNavigation(
                         launchSingleTop = true
                     }
                 }
+            )
+        }
+        composable(
+            route = "expiry_plan?productId={productId}",
+            arguments = listOf(
+                androidx.navigation.navArgument("productId") {
+                    type = androidx.navigation.NavType.IntType
+                    defaultValue = -1
+                }
+            )
+        ) { backStackEntry ->
+            val pid = backStackEntry.arguments?.getInt("productId") ?: -1
+            com.simats.stocksense.feature.inventory.ui.ExpiryPlanScreen(
+                initialProductId = pid.takeIf { it > 0 },
+                onBack = { navController.popBackStack() }
             )
         }
     }

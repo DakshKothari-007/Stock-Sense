@@ -138,6 +138,7 @@ fun OrderDetailScreen(
         val totalItems = order.totalItems ?: order.items?.size ?: 0
         val totalCostFormatted = NumberFormatUtil.formatIndianRupees(order.totalEstimatedCost ?: 0.0)
         val windowInfo = rememberWindowSizeInfo()
+        val itemDates = remember(order.id) { mutableStateMapOf<Int, Pair<String, String>>() }
 
         ResponsiveContainer(
             modifier = Modifier
@@ -346,6 +347,27 @@ fun OrderDetailScreen(
                 // Items Cards
                 order.items?.forEach { item ->
                     OrderDetailItemCard(item = item)
+                    val pid = item.productId
+                    if (status == "placed" && pid != null) {
+                        val cur = itemDates[pid] ?: ("" to "")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            BoldDatePickerField(
+                                label = "Mfg date (opt)",
+                                value = cur.first,
+                                onValueChange = { itemDates[pid] = it to cur.second },
+                                modifier = Modifier.weight(1f)
+                            )
+                            BoldDatePickerField(
+                                label = "Expiry date (opt)",
+                                value = cur.second,
+                                onValueChange = { itemDates[pid] = cur.first to it },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
 
                 // 4. Totals Card
@@ -609,7 +631,18 @@ fun OrderDetailScreen(
                         text = "Receive",
                         onClick = {
                             showReceiveDialog = false
-                            viewModel.receiveOrder(order)
+                            val dateReqs = (order.items.orEmpty()).mapNotNull { it.productId?.let { pid ->
+                                val d = itemDates[pid]
+                                val mfg = d?.first?.trim()?.takeIf { s -> s.isNotEmpty() }
+                                val exp = d?.second?.trim()?.takeIf { s -> s.isNotEmpty() }
+                                if (mfg == null && exp == null) null
+                                else com.simats.stocksense.data.model.ReceiveOrderItemRequest(
+                                    productId = pid,
+                                    mfgDate = mfg,
+                                    expiryDate = exp
+                                )
+                            } }
+                            viewModel.receiveOrder(order, items = dateReqs.takeIf { it.isNotEmpty() })
                         },
                         enabled = !uiState.isActionRunning,
                         isPrimary = true

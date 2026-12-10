@@ -350,7 +350,7 @@ fun AddProductToBillScreen(
                                         }
                                         it.productId == idInt
                                     }?.quantity ?: 0,
-                                    onAddClick = { viewModel.addProductToBill(product) }
+                                    onAddClick = { viewModel.requestAddProduct(product) }
                                 )
                             }
                         }
@@ -375,6 +375,26 @@ fun AddProductToBillScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
+
+    uiState.expiredConfirmProduct?.let { expiredProd ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissExpiredConfirm() },
+            title = { Text("Expired product", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("${expiredProd.name ?: "This product"} expired on ${expiredProd.expiryDate ?: "an earlier date"}. Sell anyway?")
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.confirmAddExpiredProduct() }) {
+                    Text("Sell anyway", color = Color(0xFFE5484D), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissExpiredConfirm() }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
@@ -531,6 +551,12 @@ private fun AddProductRowCard(
                         modifier = Modifier
                             .weight(1f, fill = false)
                             .padding(end = 8.dp)
+                    )
+
+                    ExpiryBadge(
+                        expiryStatus = product.expiryStatus,
+                        daysToExpiry = product.daysToExpiry,
+                        modifier = Modifier.padding(end = 6.dp)
                     )
 
                     // Stock info on the right as ONE short chip

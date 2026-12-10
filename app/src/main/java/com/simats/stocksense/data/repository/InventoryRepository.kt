@@ -26,6 +26,7 @@ class InventoryRepository(
     suspend fun fetchProducts(
         search: String? = null,
         filter: String? = null,
+        expiry: String? = null,
         category: String? = null,
         page: Int? = null,
         limit: Int? = null
@@ -34,6 +35,7 @@ class InventoryRepository(
             val response = apiService.getProducts(
                 search = search?.takeIf { it.isNotBlank() },
                 filter = filter?.takeIf { it.isNotBlank() },
+                expiry = expiry?.takeIf { it.isNotBlank() },
                 category = category?.takeIf { it.isNotBlank() },
                 page = page,
                 limit = limit
@@ -180,6 +182,28 @@ class InventoryRepository(
             }
         } catch (e: Exception) {
             Result.failure(ExportCsvException(ProductCsvExportHelper.mapExportError(throwable = e)))
+        }
+    }
+
+    suspend fun fetchExpiryPlans(
+        ai: Int? = null,
+        lang: String? = null
+    ): Result<ExpiryPlanListData> = withContext(Dispatchers.IO) {
+        try {
+            val response = apiService.getExpiryPlans(productId = null, ai = ai, lang = lang)
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body != null && body.status == true && body.data != null) {
+                    Result.success(body.data)
+                } else {
+                    Result.failure(Exception(body?.message ?: "Failed to load expiry plans."))
+                }
+            } else {
+                val errorMsg = extractErrorMessage(response.errorBody()?.string(), response.code())
+                Result.failure(Exception(errorMsg))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 

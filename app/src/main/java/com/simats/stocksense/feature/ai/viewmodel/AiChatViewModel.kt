@@ -195,7 +195,11 @@ class AiChatViewModel(application: Application) : AndroidViewModel(application) 
                     text = data.answer,
                     cards = data.cards ?: emptyList(),
                     actions = data.actions ?: emptyList(),
-                    suggestions = data.suggestions ?: emptyList()
+                    suggestions = data.suggestions ?: emptyList(),
+                    planCard = data.planCard,
+                    planSummaryList = data.planSummaryList ?: emptyList(),
+                    expiredItems = data.expiredItems ?: emptyList(),
+                    expiringList = data.expiringList ?: emptyList()
                 )
                 val updatedWithAssistant = _uiState.value.messages + assistantMessage
                 AiChatStore.setMessages(updatedWithAssistant)

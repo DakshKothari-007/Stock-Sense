@@ -94,6 +94,8 @@ fun EditProductScreen(
         onPurchaseCostChange = { viewModel.updatePurchaseCost(it) },
         onStockChange = { viewModel.updateStock(it) },
         onMinStockChange = { viewModel.updateMinStock(it) },
+        onMfgDateChange = { viewModel.updateMfgDate(it) },
+        onExpiryDateChange = { viewModel.updateExpiryDate(it) },
         onIconKeyChange = { viewModel.updateIconKey(it) },
         onDismissBanner = { viewModel.clearBannerError() },
         onDismissDeleteConflict = { viewModel.clearDeleteConflictMessage() },
@@ -126,6 +128,8 @@ fun EditProductScreenContent(
     onPurchaseCostChange: (String) -> Unit,
     onStockChange: (String) -> Unit,
     onMinStockChange: (String) -> Unit,
+    onMfgDateChange: (String) -> Unit = {},
+    onExpiryDateChange: (String) -> Unit = {},
     onIconKeyChange: (String?) -> Unit = {},
     onDismissBanner: () -> Unit,
     onDismissDeleteConflict: () -> Unit,
@@ -574,6 +578,24 @@ fun EditProductScreenContent(
                                     keyboardType = KeyboardType.Number,
                                     imeAction = ImeAction.Done
                                 ),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            BoldDatePickerField(
+                                label = "Mfg date (optional)",
+                                value = uiState.mfgDate,
+                                onValueChange = onMfgDateChange,
+                                modifier = Modifier.weight(1f)
+                            )
+                            BoldDatePickerField(
+                                label = "Expiry date (optional)",
+                                value = uiState.expiryDate,
+                                onValueChange = onExpiryDateChange,
                                 modifier = Modifier.weight(1f)
                             )
                         }

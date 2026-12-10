@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.simats.stocksense.core.network.NetworkClient
 import com.simats.stocksense.data.model.PurchaseOrderDto
+import com.simats.stocksense.data.model.ReceiveOrderItemRequest
 import com.simats.stocksense.data.model.ReorderPaginationDto
 import com.simats.stocksense.data.repository.ReorderRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -195,6 +196,7 @@ class PurchaseOrdersViewModel(
 
     fun receiveOrder(
         order: PurchaseOrderDto,
+        items: List<ReceiveOrderItemRequest>? = null,
         onSuccess: () -> Unit = {},
         onError: (String) -> Unit = {}
     ) {
@@ -212,7 +214,7 @@ class PurchaseOrdersViewModel(
         }
 
         viewModelScope.launch {
-            val result = repository.receiveOrder(targetId)
+            val result = repository.receiveOrder(targetId, items = items)
             result.fold(
                 onSuccess = { msg ->
                     val nowFormatted = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH).format(Date())

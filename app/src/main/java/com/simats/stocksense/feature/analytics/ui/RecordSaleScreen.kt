@@ -555,6 +555,26 @@ fun RecordSaleScreen(
                     }
                 }
 
+            uiState.expiredConfirmProduct?.let { expiredProd ->
+                AlertDialog(
+                    onDismissRequest = { viewModel.dismissExpiredConfirm() },
+                    title = { Text("Expired product", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Text("${expiredProd.name ?: "This product"} expired on ${expiredProd.expiryDate ?: "an earlier date"}. Sell anyway?")
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { viewModel.confirmAddExpiredProduct() }) {
+                            Text("Sell anyway", color = Color(0xFFE5484D), fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { viewModel.dismissExpiredConfirm() }) {
+                            Text("Cancel")
+                        }
+                    }
+                )
+            }
+
             // Bill Receipt Screen (Requirement 1)
             if (uiState.savedSaleData != null) {
                 val savedData = uiState.savedSaleData!!
@@ -710,6 +730,11 @@ private fun BillItemCard(
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                    ExpiryBadge(
+                        expiryStatus = item.expiryStatus,
+                        daysToExpiry = item.daysToExpiry,
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }

@@ -29,6 +29,8 @@ data class ProductFormUiState(
     val purchaseCost: String = "",
     val stock: String = "",
     val minStock: String = "10",
+    val mfgDate: String = "",
+    val expiryDate: String = "",
     val iconKey: String? = null,
     val iconAuto: Boolean = false,
     val iconTouched: Boolean = false,
@@ -151,6 +153,8 @@ class ProductFormViewModel(
                             purchaseCost = costStr,
                             stock = pUnits.toString(),
                             minStock = pMin.toString(),
+                            mfgDate = data.mfgDate.orEmpty(),
+                            expiryDate = data.expiryDate.orEmpty(),
                             iconKey = data.iconKey,
                             iconAuto = false,
                             iconTouched = false,
@@ -272,6 +276,14 @@ class ProductFormViewModel(
         }
     }
 
+    fun updateMfgDate(value: String) {
+        _uiState.update { it.copy(mfgDate = value, bannerError = null) }
+    }
+
+    fun updateExpiryDate(value: String) {
+        _uiState.update { it.copy(expiryDate = value, bannerError = null) }
+    }
+
     fun clearBannerError() {
         _uiState.update { it.copy(bannerError = null) }
     }
@@ -368,7 +380,9 @@ class ProductFormViewModel(
                     costPrice = parsedCost,
                     units = parsedStock,
                     minStockThreshold = parsedMinStock,
-                    iconKey = state.iconKey?.takeIf { it.isNotBlank() }
+                    iconKey = state.iconKey?.takeIf { it.isNotBlank() },
+                    mfgDate = state.mfgDate.trim().ifBlank { null },
+                    expiryDate = state.expiryDate.trim().ifBlank { null }
                 )
 
                 val result = repository.addProduct(request)
@@ -407,7 +421,9 @@ class ProductFormViewModel(
                     units = parsedStock,
                     minStockThreshold = parsedMinStock,
                     iconKey = if (!state.iconTouched || state.iconAuto) null else state.iconKey?.takeIf { it.isNotBlank() },
-                    iconAuto = if (state.iconTouched && state.iconAuto) true else null
+                    iconAuto = if (state.iconTouched && state.iconAuto) true else null,
+                    mfgDate = state.mfgDate.trim(),
+                    expiryDate = state.expiryDate.trim()
                 )
 
                 val result = repository.updateProductDetailed(request)

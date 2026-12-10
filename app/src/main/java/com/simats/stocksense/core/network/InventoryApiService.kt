@@ -18,10 +18,18 @@ interface InventoryApiService {
     suspend fun getProducts(
         @Query("search") search: String? = null,
         @Query("filter") filter: String? = null,
+        @Query("expiry") expiry: String? = null,
         @Query("category") category: String? = null,
         @Query("page") page: Int? = null,
         @Query("limit") limit: Int? = null
     ): Response<InventoryProductsResponse>
+
+    @GET("inventory/expiry_plan.php")
+    suspend fun getExpiryPlans(
+        @Query("product_id") productId: Int? = null,
+        @Query("ai") ai: Int? = null,
+        @Query("lang") lang: String? = null
+    ): Response<ExpiryPlanListResponse>
 
     @GET("inventory/get_product_detail.php")
     suspend fun getProductDetail(

@@ -18,6 +18,8 @@ data class NotificationsUiState(
     val shopName: String = "",
     val unreadCount: Int = 0,
     val totalCount: Int = 0,
+    val selectedTypeFilter: String = "all",
+    val allNotifications: List<NotificationItem> = emptyList(),
     val notifications: List<NotificationItem> = emptyList(),
     val isSessionExpired: Boolean = false
 )
@@ -51,6 +53,9 @@ class NotificationsViewModel(
             val result = repository.fetchNotifications()
             result.fold(
                 onSuccess = { data ->
+                    val allItems = data.items ?: emptyList()
+                    val filter = _uiState.value.selectedTypeFilter
+                    val filtered = if (filter == "all") allItems else allItems.filter { it.type == filter }
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -58,7 +63,8 @@ class NotificationsViewModel(
                             errorMessage = null,
                             unreadCount = data.unreadCount ?: 0,
                             totalCount = data.totalCount ?: 0,
-                            notifications = data.items ?: emptyList(),
+                            allNotifications = allItems,
+                            notifications = filtered,
                             shopName = cachedShopName
                         )
                     }
@@ -80,6 +86,13 @@ class NotificationsViewModel(
 
     fun refresh() {
         loadNotifications(isRefresh = true)
+    }
+
+    fun selectTypeFilter(type: String) {
+        _uiState.update { current ->
+            val filtered = if (type == "all") current.allNotifications else current.allNotifications.filter { it.type == type }
+            current.copy(selectedTypeFilter = type, notifications = filtered)
+        }
     }
 
     fun markAsRead(key: String, onComplete: () -> Unit = {}) {

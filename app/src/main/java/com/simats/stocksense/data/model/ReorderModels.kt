@@ -152,9 +152,16 @@ data class PurchaseOrdersListData(
 )
 
 // --- 4. POST /reorder/receive.php & /reorder/cancel.php ---
+data class ReceiveOrderItemRequest(
+    @SerializedName("product_id") val productId: Int,
+    @SerializedName("mfg_date") val mfgDate: String? = null,
+    @SerializedName("expiry_date") val expiryDate: String? = null
+)
+
 data class OrderActionRequest(
     @SerializedName("order_id") val orderId: Int? = null,
-    @SerializedName("order_no") val orderNo: String? = null
+    @SerializedName("order_no") val orderNo: String? = null,
+    @SerializedName("items") val items: List<ReceiveOrderItemRequest>? = null
 )
 
 data class OrderActionResponse(

@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 data class InventoryUiState(
     val searchQuery: String = "",
     val selectedFilter: Int = 0, // 0: All, 1: Low stock, 2: Slow moving
+    val selectedExpiryFilter: String = "",
     val selectedCategory: String = "All",
     val allProducts: List<InventoryProduct> = emptyList(),
     val filteredProducts: List<InventoryProduct> = emptyList(),
@@ -92,6 +93,18 @@ class InventoryViewModel(
         loadProducts(
             search = _uiState.value.searchQuery,
             filterIndex = filterIndex,
+            expiryFilter = _uiState.value.selectedExpiryFilter,
+            category = _uiState.value.selectedCategory,
+            isInitial = false
+        )
+    }
+
+    fun selectExpiryFilter(expiry: String) {
+        _uiState.update { it.copy(selectedExpiryFilter = expiry) }
+        loadProducts(
+            search = _uiState.value.searchQuery,
+            filterIndex = _uiState.value.selectedFilter,
+            expiryFilter = expiry,
             category = _uiState.value.selectedCategory,
             isInitial = false
         )
@@ -134,6 +147,7 @@ class InventoryViewModel(
     fun loadProducts(
         search: String = _uiState.value.searchQuery,
         filterIndex: Int = _uiState.value.selectedFilter,
+        expiryFilter: String = _uiState.value.selectedExpiryFilter,
         category: String = _uiState.value.selectedCategory,
         isInitial: Boolean = false
     ) {
@@ -157,6 +171,7 @@ class InventoryViewModel(
                 val result = repository.fetchProducts(
                     search = search,
                     filter = filterParam,
+                    expiry = expiryFilter.takeIf { it.isNotBlank() },
                     category = categoryParam,
                     page = 1,
                     limit = 50
@@ -219,6 +234,7 @@ class InventoryViewModel(
             val result = repository.fetchProducts(
                 search = currentState.searchQuery,
                 filter = filterParam,
+                expiry = currentState.selectedExpiryFilter.takeIf { it.isNotBlank() },
                 category = categoryParam,
                 page = nextPage,
                 limit = 50
@@ -372,7 +388,12 @@ class InventoryViewModel(
             costPrice = item.costPrice?.toString(),
             rawPrice = rawPrice,
             rawUnits = rawUnits,
-            description = item.description
+            description = item.description,
+            mfgDate = item.mfgDate,
+            expiryDate = item.expiryDate,
+            daysToExpiry = item.daysToExpiry,
+            expiryStatus = item.expiryStatus,
+            shelfLifeUsedPct = item.shelfLifeUsedPct
         )
     }
 }

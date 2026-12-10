@@ -54,6 +54,7 @@ fun MainScreen(
     onDeleteAccountClick: () -> Unit = {},
     onAiChatClick: () -> Unit = {},
     onOffersClick: () -> Unit = {},
+    onExpiryPlanClick: (productId: Int?) -> Unit = {},
     insightsViewModel: InsightsViewModel = viewModel(),
     dashboardViewModel: DashboardViewModel = viewModel(),
     inventoryViewModel: InventoryViewModel = viewModel(),
@@ -127,13 +128,15 @@ fun MainScreen(
                                     onInsightsClick = { viewModel.selectTab(2) },
                                     onReorderPriorityClick = onReorderPriorityClick,
                                     onFreeUpStockClick = onClearancePriorityClick,
-                                    onImportClick = onInventoryImportedClick
+                                    onImportClick = onInventoryImportedClick,
+                                    onExpiringClick = { onExpiryPlanClick(null) }
                                 )
                                 1 -> InventoryScreen(
                                     viewModel = inventoryViewModel,
                                     onImportDataClick = onInventoryImportedClick,
                                     onAddProductClick = onAddProductClick,
-                                    onProductClick = onProductDetailClick
+                                    onProductClick = onProductDetailClick,
+                                    onExpiryBadgeClick = { prod -> onExpiryPlanClick(prod.id.toIntOrNull()) }
                                 )
                                 2 -> InsightsContent(
                                     storeName = uiState.storeProfile.name.takeIf { it.isNotBlank() },

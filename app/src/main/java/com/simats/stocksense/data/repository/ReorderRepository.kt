@@ -136,9 +136,17 @@ class ReorderRepository(
     /**
      * Receives a purchase order via POST /reorder/receive.php.
      */
-    suspend fun receiveOrder(orderId: Int): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun receiveOrder(
+        orderId: Int,
+        items: List<ReceiveOrderItemRequest>? = null
+    ): Result<String> = withContext(Dispatchers.IO) {
         try {
-            val response = apiService.receiveOrder(OrderActionRequest(orderId = orderId))
+            val response = apiService.receiveOrder(
+                OrderActionRequest(
+                    orderId = orderId,
+                    items = items?.takeIf { it.isNotEmpty() }
+                )
+            )
             if (response.isSuccessful) {
                 val body = response.body()
                 if (body != null && body.status == true) {

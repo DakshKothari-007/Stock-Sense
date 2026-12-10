@@ -28,7 +28,10 @@ data class BillItem(
     val category: String = "",
     val unitPrice: Double,
     val availableStock: Int,
-    val quantity: Int = 1
+    val quantity: Int = 1,
+    val expiryDate: String? = null,
+    val daysToExpiry: Int? = null,
+    val expiryStatus: String? = null
 ) {
     val lineTotal: Double get() = quantity * unitPrice
 }
@@ -63,7 +66,8 @@ data class RecordSaleUiState(
     val totalShopProductsCount: Int = 0,
     val isSearching: Boolean = false,
     val searchErrorMessage: String? = null,
-    val scanBanner: BarcodeScanBanner? = null
+    val scanBanner: BarcodeScanBanner? = null,
+    val expiredConfirmProduct: NetworkInventoryProduct? = null
 ) {
     val totalItemsCount: Int get() = items.size
     val totalUnitsCount: Int get() = items.sumOf { it.quantity }
@@ -267,13 +271,36 @@ class RecordSaleViewModel(
                     category = product.category ?: "",
                     unitPrice = unitPrice,
                     availableStock = availableStock,
-                    quantity = 1
+                    quantity = 1,
+                    expiryDate = product.expiryDate,
+                    daysToExpiry = product.daysToExpiry,
+                    expiryStatus = product.expiryStatus
                 )
             )
         }
 
         _uiState.update { it.copy(items = currentItems, errorMessage = null) }
         refreshOfferPreview(currentItems, _uiState.value.removedOfferIds)
+    }
+
+    fun requestAddProduct(product: NetworkInventoryProduct) {
+        if (product.expiryStatus == "expired") {
+            _uiState.update { it.copy(expiredConfirmProduct = product) }
+        } else {
+            addProductToBill(product)
+        }
+    }
+
+    fun confirmAddExpiredProduct() {
+        val product = _uiState.value.expiredConfirmProduct ?: return
+        _uiState.update { it.copy(expiredConfirmProduct = null) }
+        addProductToBill(product)
+        val name = product.name?.takeIf { it.isNotBlank() } ?: "Product"
+        _uiState.update { it.copy(scanBanner = BarcodeScanBanner(message = "Added: $name")) }
+    }
+
+    fun dismissExpiredConfirm() {
+        _uiState.update { it.copy(expiredConfirmProduct = null) }
     }
 
     fun incrementQuantity(productId: Int) {
@@ -561,6 +588,11 @@ class RecordSaleViewModel(
                         existingQty >= stock -> {
                             _uiState.update {
                                 it.copy(scanBanner = BarcodeScanBanner(message = "Only $stock in stock for $name."))
+                            }
+                        }
+                        product.expiryStatus == "expired" -> {
+                            _uiState.update {
+                                it.copy(expiredConfirmProduct = product)
                             }
                         }
                         else -> {

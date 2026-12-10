@@ -75,7 +75,8 @@ fun DashboardHomeScreen(
     onInsightsClick: () -> Unit = {},
     onReorderPriorityClick: (productId: Int?, sku: String?) -> Unit = { _, _ -> },
     onFreeUpStockClick: (productId: Int?, sku: String?) -> Unit = { _, _ -> },
-    onImportClick: () -> Unit = {}
+    onImportClick: () -> Unit = {},
+    onExpiringClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -188,7 +189,8 @@ fun DashboardHomeScreen(
         onInsightsClick = onInsightsClick,
         onReorderPriorityClick = onReorderPriorityClick,
         onFreeUpStockClick = onFreeUpStockClick,
-        onImportClick = onImportClick
+        onImportClick = onImportClick,
+        onExpiringClick = onExpiringClick
     )
 }
 
@@ -210,7 +212,8 @@ fun DashboardHomeScreenContent(
     onInsightsClick: () -> Unit = {},
     onReorderPriorityClick: (productId: Int?, sku: String?) -> Unit = { _, _ -> },
     onFreeUpStockClick: (productId: Int?, sku: String?) -> Unit = { _, _ -> },
-    onImportClick: () -> Unit = {}
+    onImportClick: () -> Unit = {},
+    onExpiringClick: () -> Unit = {}
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
 
@@ -291,7 +294,8 @@ fun DashboardHomeScreenContent(
                     onInsightsClick = onInsightsClick,
                     onReorderPriorityClick = onReorderPriorityClick,
                     onFreeUpStockClick = onFreeUpStockClick,
-                    onImportClick = onImportClick
+                    onImportClick = onImportClick,
+                    onExpiringClick = onExpiringClick
                 )
             }
         }
@@ -318,7 +322,8 @@ fun DashboardHomeContent(
     onInsightsClick: () -> Unit = {},
     onReorderPriorityClick: (productId: Int?, sku: String?) -> Unit = { _, _ -> },
     onFreeUpStockClick: (productId: Int?, sku: String?) -> Unit = { _, _ -> },
-    onImportClick: () -> Unit = {}
+    onImportClick: () -> Unit = {},
+    onExpiringClick: () -> Unit = {}
 ) {
     val storeName = data.store?.name?.takeIf { it.isNotBlank() } ?: "—"
     val storeLocation = data.store?.location?.trim()?.takeIf { it.isNotBlank() }
@@ -560,6 +565,50 @@ fun DashboardHomeContent(
                             color = OnPastelMuted,
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                // Expiring Card in Accent Yellow
+                val expCount = data.inventory?.expiredCount ?: 0
+                val urgCount = data.inventory?.urgentCount ?: 0
+                val watCount = data.inventory?.watchCount ?: 0
+                val expTotal = expCount + urgCount + watCount
+                BoldCard(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onExpiringClick() },
+                    backgroundColor = MainYellow
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            text = "Expiring",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF0B1230),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = NumberFormatUtil.formatIndianNumber(expTotal),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color(0xFF0B1230),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "$expCount exp · $urgCount 10d · $watCount 30d",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF0B1230).copy(alpha = 0.78f),
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 10.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

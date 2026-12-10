@@ -5,7 +5,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -57,7 +59,8 @@ fun InventoryScreen(
     viewModel: InventoryViewModel = viewModel(),
     onImportDataClick: () -> Unit = {},
     onAddProductClick: () -> Unit = {},
-    onProductClick: (InventoryProduct) -> Unit = {}
+    onProductClick: (InventoryProduct) -> Unit = {},
+    onExpiryBadgeClick: (InventoryProduct) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -79,11 +82,13 @@ fun InventoryScreen(
         uiState = uiState,
         onSearchQueryChange = { viewModel.updateSearchQuery(it) },
         onFilterSelected = { viewModel.selectFilter(it) },
+        onExpiryFilterSelected = { viewModel.selectExpiryFilter(it) },
         onRetryClick = { viewModel.refresh(force = true) },
         onLoadMore = { viewModel.loadMore() },
         onImportDataClick = onImportDataClick,
         onAddProductClick = onAddProductClick,
-        onProductClick = onProductClick
+        onProductClick = onProductClick,
+        onExpiryBadgeClick = onExpiryBadgeClick
     )
 }
 
@@ -95,11 +100,13 @@ fun InventoryScreenContent(
     uiState: InventoryUiState,
     onSearchQueryChange: (String) -> Unit = {},
     onFilterSelected: (Int) -> Unit = {},
+    onExpiryFilterSelected: (String) -> Unit = {},
     onRetryClick: () -> Unit = {},
     onLoadMore: () -> Unit = {},
     onImportDataClick: () -> Unit = {},
     onAddProductClick: () -> Unit = {},
-    onProductClick: (InventoryProduct) -> Unit = {}
+    onProductClick: (InventoryProduct) -> Unit = {},
+    onExpiryBadgeClick: (InventoryProduct) -> Unit = {}
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -183,11 +190,14 @@ fun InventoryScreenContent(
                     onSearchQueryChange = onSearchQueryChange,
                     selectedFilter = uiState.selectedFilter,
                     onFilterSelected = onFilterSelected,
+                    selectedExpiryFilter = uiState.selectedExpiryFilter,
+                    onExpiryFilterSelected = onExpiryFilterSelected,
                     isLoadingMore = uiState.isLoadingMore,
                     onLoadMore = onLoadMore,
                     onImportDataClick = onImportDataClick,
                     onAddProductClick = onAddProductClick,
-                    onProductClick = onProductClick
+                    onProductClick = onProductClick,
+                    onExpiryBadgeClick = onExpiryBadgeClick
                 )
             }
         }
@@ -208,11 +218,14 @@ fun InventoryContent(
     onSearchQueryChange: (String) -> Unit = {},
     selectedFilter: Int = 0,
     onFilterSelected: (Int) -> Unit = {},
+    selectedExpiryFilter: String = "",
+    onExpiryFilterSelected: (String) -> Unit = {},
     isLoadingMore: Boolean = false,
     onLoadMore: () -> Unit = {},
     onImportDataClick: () -> Unit = {},
     onAddProductClick: () -> Unit = {},
-    onProductClick: (InventoryProduct) -> Unit = {}
+    onProductClick: (InventoryProduct) -> Unit = {},
+    onExpiryBadgeClick: (InventoryProduct) -> Unit = {}
 ) {
     val listState = rememberLazyListState()
     val shouldLoadMore by remember {
@@ -368,6 +381,27 @@ fun InventoryContent(
                             text = label,
                             isSelected = isSelected,
                             onClick = { onFilterSelected(index) }
+                        )
+                    }
+                }
+
+                // Expiry Filter Chips Row
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val expiryFilters = listOf(
+                        "" to "All",
+                        "at_risk" to "Expiring in 30 days",
+                        "urgent" to "Expiring in 10 days",
+                        "expired" to "Expired"
+                    )
+                    expiryFilters.forEach { (key, label) ->
+                        BoldChip(
+                            text = label,
+                            isSelected = selectedExpiryFilter == key,
+                            onClick = { onExpiryFilterSelected(key) }
                         )
                     }
                 }
@@ -542,6 +576,11 @@ fun InventoryContent(
                                                 if (item.status != null) {
                                                     BoldStatusChip(status = item.status)
                                                 }
+                                                ExpiryBadge(
+                                                    expiryStatus = item.expiryStatus,
+                                                    daysToExpiry = item.daysToExpiry,
+                                                    onClick = { onExpiryBadgeClick(item) }
+                                                )
                                             }
                                         }
 

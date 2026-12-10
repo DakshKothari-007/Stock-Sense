@@ -325,6 +325,7 @@ fun ImportInventoryUploadScreen(
                         RequirementRow("Product identity", "SKU + Product name")
                         RequirementRow("Stock receipt", "Quantity to add")
                         RequirementRow("Prices in ₹", "Cost + Selling price")
+                        RequirementRow("Dates (optional)", "Manufacturing Date + Expiry Date")
 
                         Spacer(modifier = Modifier.height(2.dp))
 

@@ -54,7 +54,12 @@ import com.simats.stocksense.core.util.ResponsiveContainer
 import com.simats.stocksense.feature.inventory.icon.ProductAvatar
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.simats.stocksense.R
+import com.simats.stocksense.core.components.BoldCard
 import com.simats.stocksense.data.model.AiAction
+import com.simats.stocksense.data.model.AiExpiredItemDto
+import com.simats.stocksense.data.model.AiExpiringListItemDto
+import com.simats.stocksense.data.model.AiPlanCardDto
+import com.simats.stocksense.data.model.AiPlanSummaryItemDto
 import com.simats.stocksense.data.model.AiProductCard
 import com.simats.stocksense.data.model.ChatMessage
 import com.simats.stocksense.feature.ai.viewmodel.AiChatViewModel
@@ -788,6 +793,168 @@ private fun AssistantMessageRow(
             // Grounded Product Cards (from database records)
             if (message.cards.isNotEmpty()) {
                 ProductCardsContainer(cards = message.cards)
+            }
+
+            // Structured Expiry Plan Card (single named product)
+            message.planCard?.let { pc ->
+                BoldCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    backgroundColor = CardWhite,
+                    borderColor = InkDark,
+                    borderWidth = 2.dp,
+                    shadowOffset = 3.dp,
+                    contentPadding = PaddingValues(12.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(pc.productName, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = InkDark)
+                                Text(
+                                    "${pc.daysLeft}d left · ${pc.atRiskUnits} at risk · ₹${Math.round(pc.valueAtRisk)} at cost",
+                                    fontSize = 11.sp,
+                                    color = MutedInk
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { onActionClick(AiAction("View plan", "expiry_plan", pc.productId)) },
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.5.dp, InkDark),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text("View plan", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = InkDark)
+                            }
+                        }
+                        if (!pc.marginNote.isNullOrBlank()) {
+                            Text(pc.marginNote, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB45309))
+                        }
+                        val rows = pc.plans?.get(pc.chosenPlan)?.rows.orEmpty()
+                        if (rows.isNotEmpty()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, InkDark, RoundedCornerShape(8.dp))
+                                    .padding(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(modifier = Modifier.fillMaxWidth()) {
+                                    Text("Date", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1.2f))
+                                    Text("Disc", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(0.7f))
+                                    Text("Price", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(0.8f))
+                                }
+                                HorizontalDivider()
+                                rows.forEach { r ->
+                                    Row(modifier = Modifier.fillMaxWidth()) {
+                                        Text(r.date.orEmpty(), fontSize = 10.sp, modifier = Modifier.weight(1.2f))
+                                        Text("${r.discountPct ?: 0}%", fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.7f))
+                                        Text("₹${Math.round(r.price ?: 0.0)}", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(0.8f))
+                                    }
+                                }
+                            }
+                        }
+                        if (!pc.reason.isNullOrBlank()) Text(pc.reason, fontSize = 12.sp, color = InkDark)
+                        if (!pc.tip.isNullOrBlank()) Text("Tip: ${pc.tip}", fontSize = 11.sp, color = MutedInk)
+                    }
+                }
+            }
+
+            // Structured Plan Summary List (all-products offer plan)
+            if (message.planSummaryList.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    message.planSummaryList.forEach { ps ->
+                        BoldCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            backgroundColor = CardWhite,
+                            borderColor = InkDark,
+                            borderWidth = 1.5.dp,
+                            shadowOffset = 2.dp,
+                            contentPadding = PaddingValues(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(ps.name ?: "Product #${ps.productId}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = InkDark)
+                                    Text(
+                                        "${ps.daysLeft}d left · ${ps.chosenPlan} · ${ps.todayDiscountPct}% off · ₹${Math.round(ps.todayPrice)}",
+                                        fontSize = 11.sp,
+                                        color = MutedInk
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = { onActionClick(AiAction("View plan", "expiry_plan", ps.productId)) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.5.dp, InkDark),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text("View plan", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = InkDark)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Red cards for Expired Items
+            if (message.expiredItems.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    message.expiredItems.forEach { ex ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFFE5484D).copy(alpha = 0.14f))
+                                .border(1.5.dp, Color(0xFFE5484D), RoundedCornerShape(10.dp))
+                                .padding(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(ex.name, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = InkDark, modifier = Modifier.weight(1f))
+                                Text("Remove · Loss ₹${Math.round(ex.lossAtCost)}", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Color(0xFFE5484D))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Small cards for Expiring List
+            if (message.expiringList.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    message.expiringList.forEach { el ->
+                        BoldCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            backgroundColor = CardWhite,
+                            borderColor = InkDark,
+                            borderWidth = 1.5.dp,
+                            shadowOffset = 2.dp,
+                            contentPadding = PaddingValues(10.dp),
+                            onClick = { onActionClick(AiAction("View plan", "expiry_plan", el.productId)) }
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(el.name, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = InkDark)
+                                    Text("${el.units} units · ₹${Math.round(el.valueAtRisk)} at risk", fontSize = 11.sp, color = MutedInk)
+                                }
+                                com.simats.stocksense.core.components.ExpiryBadge(
+                                    expiryStatus = el.expiryStatus,
+                                    daysToExpiry = el.daysToExpiry
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             // Action Buttons (Open screen navigation only)

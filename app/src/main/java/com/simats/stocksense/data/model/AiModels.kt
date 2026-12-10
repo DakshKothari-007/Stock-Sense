@@ -28,7 +28,64 @@ data class AiChatData(
     @SerializedName("answer") val answer: String,
     @SerializedName("cards") val cards: List<AiProductCard>? = null,
     @SerializedName("actions") val actions: List<AiAction>? = null,
-    @SerializedName("suggestions") val suggestions: List<AiSuggestion>? = null
+    @SerializedName("suggestions") val suggestions: List<AiSuggestion>? = null,
+    @SerializedName("plan_card") val planCard: AiPlanCardDto? = null,
+    @SerializedName("plan_summary_list") val planSummaryList: List<AiPlanSummaryItemDto>? = null,
+    @SerializedName("expired_items") val expiredItems: List<AiExpiredItemDto>? = null,
+    @SerializedName("expiring_list") val expiringList: List<AiExpiringListItemDto>? = null
+)
+
+data class AiPlanCardRowDto(
+    @SerializedName("date") val date: String? = "",
+    @SerializedName("days_left") val daysLeft: Int? = 0,
+    @SerializedName("discount_pct") val discountPct: Int? = 0,
+    @SerializedName("price") val price: Double? = 0.0
+)
+
+data class AiPlanCardOptionDto(
+    @SerializedName("rows") val rows: List<AiPlanCardRowDto>? = emptyList()
+)
+
+data class AiPlanCardDto(
+    @SerializedName("product_id") val productId: Int = 0,
+    @SerializedName("product_name") val productName: String = "",
+    @SerializedName("units") val units: Int = 0,
+    @SerializedName("days_left") val daysLeft: Int = 0,
+    @SerializedName("at_risk_units") val atRiskUnits: Int = 0,
+    @SerializedName("value_at_risk") val valueAtRisk: Double = 0.0,
+    @SerializedName("chosen_plan") val chosenPlan: String = "balanced",
+    @SerializedName("plans") val plans: Map<String, AiPlanCardOptionDto>? = emptyMap(),
+    @SerializedName("reason") val reason: String? = null,
+    @SerializedName("tip") val tip: String? = null,
+    @SerializedName("pair_product_name") val pairProductName: String? = null,
+    @SerializedName("margin_note") val marginNote: String? = null,
+    @SerializedName("source") val source: String? = null
+)
+
+data class AiPlanSummaryItemDto(
+    @SerializedName("product_id") val productId: Int = 0,
+    @SerializedName("name") val name: String? = null,
+    @SerializedName("chosen_plan") val chosenPlan: String = "balanced",
+    @SerializedName("today_discount_pct") val todayDiscountPct: Int = 0,
+    @SerializedName("today_price") val todayPrice: Double = 0.0,
+    @SerializedName("days_left") val daysLeft: Int = 0
+)
+
+data class AiExpiredItemDto(
+    @SerializedName("product_id") val productId: Int = 0,
+    @SerializedName("name") val name: String = "",
+    @SerializedName("units") val units: Int = 0,
+    @SerializedName("loss_at_cost") val lossAtCost: Double = 0.0,
+    @SerializedName("action") val action: String? = "Remove from shelf"
+)
+
+data class AiExpiringListItemDto(
+    @SerializedName("product_id") val productId: Int = 0,
+    @SerializedName("name") val name: String = "",
+    @SerializedName("days_to_expiry") val daysToExpiry: Int? = null,
+    @SerializedName("expiry_status") val expiryStatus: String? = null,
+    @SerializedName("units") val units: Int = 0,
+    @SerializedName("value_at_risk") val valueAtRisk: Double = 0.0
 )
 
 data class AiProductCard(
@@ -88,6 +145,10 @@ data class ChatMessage(
     val cards: List<AiProductCard> = emptyList(),
     val actions: List<AiAction> = emptyList(),
     val suggestions: List<AiSuggestion> = emptyList(),
+    val planCard: AiPlanCardDto? = null,
+    val planSummaryList: List<AiPlanSummaryItemDto> = emptyList(),
+    val expiredItems: List<AiExpiredItemDto> = emptyList(),
+    val expiringList: List<AiExpiringListItemDto> = emptyList(),
     val isError: Boolean = false,
     val isTyping: Boolean = false,
     val retryQuestion: String? = null,

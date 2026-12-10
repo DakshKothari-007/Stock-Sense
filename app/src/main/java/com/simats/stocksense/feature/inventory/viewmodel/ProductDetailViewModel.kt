@@ -243,7 +243,12 @@ class ProductDetailViewModel(
                         costPrice = formattedCostPrice,
                         rawPrice = rawPrice,
                         rawUnits = rawUnits,
-                        description = data.description?.takeIf { it.isNotBlank() } ?: "—"
+                        description = data.description?.takeIf { it.isNotBlank() } ?: "—",
+                        mfgDate = data.mfgDate,
+                        expiryDate = data.expiryDate,
+                        daysToExpiry = data.daysToExpiry,
+                        expiryStatus = data.expiryStatus,
+                        shelfLifeUsedPct = data.shelfLifeUsedPct
                     )
 
                     val activePartner = if (resolvedId > 0) {
