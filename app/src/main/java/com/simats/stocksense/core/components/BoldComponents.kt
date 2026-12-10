@@ -56,7 +56,8 @@ fun BoldCard(
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
-        modifier = modifier.padding(end = shadowOffset, bottom = shadowOffset)
+        modifier = modifier.padding(end = shadowOffset, bottom = shadowOffset),
+        propagateMinConstraints = true
     ) {
         // Hard shadow layer (no blur, offset)
         Box(
@@ -275,6 +276,7 @@ fun BoldStatusChip(
 ) {
     val clean = status.trim().lowercase()
     val (bgColor, label) = when {
+        clean.contains("expired") -> Pair(StatusDangerRed, if (status.isNotBlank()) status else "EXPIRED")
         clean.contains("low") -> Pair(StatusLowStock, if (status.isNotBlank()) status else "LOW STOCK")
         clean.contains("out") || clean.contains("zero") -> Pair(StatusDangerRed, if (status.isNotBlank()) status else "OUT OF STOCK")
         else -> Pair(StatusInStock, if (status.isNotBlank()) status else "IN STOCK")

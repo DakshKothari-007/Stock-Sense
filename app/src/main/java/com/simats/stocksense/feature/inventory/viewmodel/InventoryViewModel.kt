@@ -89,21 +89,21 @@ class InventoryViewModel(
      * Updates status filter (0: All, 1: Low stock, 2: Slow moving).
      */
     fun selectFilter(filterIndex: Int) {
-        _uiState.update { it.copy(selectedFilter = filterIndex) }
+        _uiState.update { it.copy(selectedFilter = filterIndex, selectedExpiryFilter = "") }
         loadProducts(
             search = _uiState.value.searchQuery,
             filterIndex = filterIndex,
-            expiryFilter = _uiState.value.selectedExpiryFilter,
+            expiryFilter = "",
             category = _uiState.value.selectedCategory,
             isInitial = false
         )
     }
 
     fun selectExpiryFilter(expiry: String) {
-        _uiState.update { it.copy(selectedExpiryFilter = expiry) }
+        _uiState.update { it.copy(selectedFilter = 0, selectedExpiryFilter = expiry) }
         loadProducts(
             search = _uiState.value.searchQuery,
-            filterIndex = _uiState.value.selectedFilter,
+            filterIndex = 0,
             expiryFilter = expiry,
             category = _uiState.value.selectedCategory,
             isInitial = false

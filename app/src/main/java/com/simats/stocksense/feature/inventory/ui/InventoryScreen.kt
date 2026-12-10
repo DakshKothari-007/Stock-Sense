@@ -9,7 +9,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -248,8 +250,8 @@ fun InventoryContent(
     val displayDate = NumberFormatUtil.formatCurrentHeaderDate()
     val headerSubtitle = "$displayShopName · $totalCount products · $displayDate"
 
-    val isShopEmpty = allProductsCount == 0 && searchQuery.isEmpty() && selectedFilter == 0
-    val isNoSearchResults = products.isEmpty() && (searchQuery.isNotEmpty() || selectedFilter != 0)
+    val isShopEmpty = allProductsCount == 0 && searchQuery.isEmpty() && selectedFilter == 0 && selectedExpiryFilter.isEmpty()
+    val isNoSearchResults = products.isEmpty() && (searchQuery.isNotEmpty() || selectedFilter != 0 || selectedExpiryFilter.isNotEmpty())
     val showBottomImportButton = !isShopEmpty && searchQuery.isEmpty()
     val windowInfo = rememberWindowSizeInfo()
 
@@ -369,39 +371,38 @@ fun InventoryContent(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // Filter Chips Row
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val filters = listOf("All", "Low stock", "Slow moving")
-                    filters.forEachIndexed { index, label ->
-                        val isSelected = selectedFilter == index
-                        BoldChip(
-                            text = label,
-                            isSelected = isSelected,
-                            onClick = { onFilterSelected(index) }
-                        )
-                    }
+                // Single horizontally scrollable Filter Chips Row
+                val chipListState = rememberLazyListState()
+                val activeChipIndex = when {
+                    selectedExpiryFilter == "at_risk" -> 3
+                    selectedExpiryFilter == "urgent" -> 4
+                    selectedExpiryFilter == "expired" -> 5
+                    selectedFilter == 1 -> 1
+                    selectedFilter == 2 -> 2
+                    else -> 0
+                }
+                LaunchedEffect(activeChipIndex) {
+                    chipListState.animateScrollToItem(activeChipIndex)
                 }
 
-                // Expiry Filter Chips Row
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                val filterChips = listOf(
+                    "All" to { onFilterSelected(0) },
+                    "Low stock" to { onFilterSelected(1) },
+                    "Slow moving" to { onFilterSelected(2) },
+                    "Expiring 30d" to { onExpiryFilterSelected("at_risk") },
+                    "Expiring 10d" to { onExpiryFilterSelected("urgent") },
+                    "Expired" to { onExpiryFilterSelected("expired") }
+                )
+                LazyRow(
+                    state = chipListState,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val expiryFilters = listOf(
-                        "" to "All",
-                        "at_risk" to "Expiring in 30 days",
-                        "urgent" to "Expiring in 10 days",
-                        "expired" to "Expired"
-                    )
-                    expiryFilters.forEach { (key, label) ->
+                    itemsIndexed(filterChips) { index, (label, onSelect) ->
                         BoldChip(
                             text = label,
-                            isSelected = selectedExpiryFilter == key,
-                            onClick = { onExpiryFilterSelected(key) }
+                            isSelected = activeChipIndex == index,
+                            onClick = onSelect
                         )
                     }
                 }
@@ -573,14 +574,21 @@ fun InventoryContent(
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
-                                                if (item.status != null) {
-                                                    BoldStatusChip(status = item.status)
+                                                if (item.expiryStatus == "expired") {
+                                                    BoldStatusChip(
+                                                        status = "EXPIRED",
+                                                        modifier = Modifier.clickable { onExpiryBadgeClick(item) }
+                                                    )
+                                                } else {
+                                                    if (item.status != null) {
+                                                        BoldStatusChip(status = item.status)
+                                                    }
+                                                    ExpiryBadge(
+                                                        expiryStatus = item.expiryStatus,
+                                                        daysToExpiry = item.daysToExpiry,
+                                                        onClick = { onExpiryBadgeClick(item) }
+                                                    )
                                                 }
-                                                ExpiryBadge(
-                                                    expiryStatus = item.expiryStatus,
-                                                    daysToExpiry = item.daysToExpiry,
-                                                    onClick = { onExpiryBadgeClick(item) }
-                                                )
                                             }
                                         }
 

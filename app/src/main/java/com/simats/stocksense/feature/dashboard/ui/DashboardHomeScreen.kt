@@ -487,27 +487,30 @@ fun DashboardHomeContent(
                 }
             }
 
-            // 2. Metric Cards (Today's Sales & Inventory Value in Soft Boxes)
+            // 2. Metric Cards (Sales today, Stock value, Expiring)
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Today's Sales Card in Soft Peach
+                // Sales today Card in Soft Peach
                 BoldCard(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { onTodaySalesClick() },
-                    backgroundColor = SoftPeach
+                        .fillMaxHeight(),
+                    backgroundColor = SoftPeach,
+                    onClick = onTodaySalesClick
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(10.dp)) {
                         Text(
-                            text = "Today's sales",
+                            text = "Sales today",
                             style = MaterialTheme.typography.bodySmall,
                             color = OnPastelInk,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -515,9 +518,9 @@ fun DashboardHomeContent(
                             style = MaterialTheme.typography.titleLarge,
                             color = OnPastelInk,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            fontSize = 17.sp,
+                            lineHeight = 20.sp,
+                            maxLines = 2
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         val bills = data.sales?.todayBillsCount ?: 0
@@ -526,27 +529,29 @@ fun DashboardHomeContent(
                             style = MaterialTheme.typography.bodySmall,
                             color = OnPastelMuted,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp,
+                            maxLines = 2
                         )
                     }
                 }
 
-                // Inventory Value Card in Soft Light Blue
+                // Stock value Card in Soft Light Blue
                 BoldCard(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                     backgroundColor = SoftLightBlue
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(10.dp)) {
                         Text(
-                            text = "Inventory value",
+                            text = "Stock value",
                             style = MaterialTheme.typography.bodySmall,
                             color = OnPastelInk,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -554,9 +559,9 @@ fun DashboardHomeContent(
                             style = MaterialTheme.typography.titleLarge,
                             color = OnPastelInk,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            fontSize = 17.sp,
+                            lineHeight = 20.sp,
+                            maxLines = 2
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -564,9 +569,9 @@ fun DashboardHomeContent(
                             style = MaterialTheme.typography.bodySmall,
                             color = OnPastelMuted,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp,
+                            maxLines = 2
                         )
                     }
                 }
@@ -580,18 +585,19 @@ fun DashboardHomeContent(
                 BoldCard(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { onExpiringClick() },
-                    backgroundColor = MainYellow
+                        .fillMaxHeight(),
+                    backgroundColor = MainYellow,
+                    onClick = onExpiringClick
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(10.dp)) {
                         Text(
                             text = "Expiring",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF0B1230),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -599,31 +605,42 @@ fun DashboardHomeContent(
                             style = MaterialTheme.typography.titleLarge,
                             color = Color(0xFF0B1230),
                             fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            fontSize = 17.sp,
+                            lineHeight = 20.sp,
+                            maxLines = 1
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "$expCount exp · $urgCount 10d · $watCount 30d",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF0B1230).copy(alpha = 0.78f),
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            ExpiringMiniChip(
+                                text = "$expCount expired",
+                                bgColor = if (expCount > 0) Color(0xFFE5484D) else Color(0xFF0B1230).copy(alpha = 0.12f),
+                                textColor = if (expCount > 0) Color.White else Color(0xFF0B1230)
+                            )
+                            ExpiringMiniChip(
+                                text = "$urgCount in 10d",
+                                bgColor = if (urgCount > 0) Color(0xFFFF9F5A) else Color(0xFF0B1230).copy(alpha = 0.12f),
+                                textColor = Color(0xFF0B1230)
+                            )
+                            ExpiringMiniChip(
+                                text = "$watCount in 30d",
+                                bgColor = Color(0xFF0B1230).copy(alpha = 0.12f),
+                                textColor = Color(0xFF0B1230)
+                            )
+                        }
                         if (expLossTotal > 0) {
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Expired loss, last 30 days: Rs $expLossTotal",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color(0xFF0B1230).copy(alpha = 0.85f),
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 9.sp,
-                                maxLines = 2,
                                 lineHeight = 11.sp,
-                                overflow = TextOverflow.Ellipsis
+                                maxLines = 3
                             )
                         }
                     }
@@ -1386,6 +1403,28 @@ private fun formatChartDayLabel(rawLabel: String?, rawDate: String?): String {
     }
 
     return text.take(6)
+}
+
+@Composable
+private fun ExpiringMiniChip(
+    text: String,
+    bgColor: Color,
+    textColor: Color
+) {
+    Box(
+        modifier = Modifier
+            .background(bgColor, RoundedCornerShape(6.dp))
+            .padding(horizontal = 5.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = text,
+            color = textColor,
+            fontSize = 9.sp,
+            lineHeight = 11.sp,
+            fontWeight = FontWeight.Bold,
+            softWrap = false
+        )
+    }
 }
 
 @Preview(showBackground = true)
