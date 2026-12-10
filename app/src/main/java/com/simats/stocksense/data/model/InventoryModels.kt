@@ -221,6 +221,7 @@ data class ExpiryPlanListData(
     @SerializedName("items") val items: List<ExpiryPlanItemDto>? = emptyList(),
     @SerializedName("expired_items") val expiredItems: List<ExpiryExpiredItemDto>? = emptyList(),
     @SerializedName("on_track_items") val onTrackItems: List<ExpiryOnTrackItemDto>? = emptyList(),
+    @SerializedName("expired_loss_total") val expiredLossTotal: Double? = 0.0,
     @SerializedName("source") val source: String? = null
 )
 
@@ -277,5 +278,22 @@ data class ExpiryOnTrackItemDto(
     @SerializedName("name") val name: String = "",
     @SerializedName("days_left") val daysLeft: Int = 0,
     @SerializedName("note") val note: String? = "no plan"
+)
+
+data class WriteOffExpiredRequest(
+    @SerializedName("product_id") val productId: Int
+)
+
+data class WriteOffExpiredResponse(
+    @SerializedName("status") val status: Boolean? = false,
+    @SerializedName("message") val message: String? = "",
+    @SerializedName("data") val data: WriteOffExpiredData? = null
+)
+
+data class WriteOffExpiredData(
+    @SerializedName("product_id") val productId: Int? = null,
+    @SerializedName("units_removed") val unitsRemoved: Int? = 0,
+    @SerializedName("loss") val loss: Double? = 0.0,
+    @SerializedName("new_status") val newStatus: String? = null
 )
 

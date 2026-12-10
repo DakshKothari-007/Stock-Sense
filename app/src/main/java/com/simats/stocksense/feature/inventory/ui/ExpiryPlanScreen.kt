@@ -28,8 +28,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.simats.stocksense.core.components.BoldButton
 import com.simats.stocksense.core.components.BoldCard
 import com.simats.stocksense.core.theme.*
+import com.simats.stocksense.data.model.ExpiryExpiredItemDto
 import com.simats.stocksense.data.model.ExpiryPlanItemDto
 import com.simats.stocksense.feature.inventory.viewmodel.ExpiryPlanViewModel
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private fun wholeRs(v: Double?): String = "₹${(v ?: 0.0).roundToInt()}"
@@ -43,10 +45,13 @@ fun ExpiryPlanScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     var expandedProductId by remember(initialProductId) { mutableStateOf(initialProductId) }
     val selectedTabByProduct = remember { mutableStateMapOf<Int, String>() }
     var onTrackExpanded by remember { mutableStateOf(false) }
+    var writeOffTarget by remember { mutableStateOf<ExpiryExpiredItemDto?>(null) }
 
     LaunchedEffect(initialProductId, state.items) {
         val targetId = initialProductId ?: return@LaunchedEffect
@@ -60,6 +65,7 @@ fun ExpiryPlanScreen(
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -208,7 +214,7 @@ fun ExpiryPlanScreen(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Loss: ₹$totalExpiredLoss",
+                                        text = "Expired loss, last 30 days: Rs ${state.expiredLossTotal.roundToInt()}",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MutedInk
@@ -248,31 +254,42 @@ fun ExpiryPlanScreen(
                                         )
                                     }
                                     state.expiredItems.forEach { ex ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = ex.name,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 13.sp,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    Text(
+                                                        text = "Remove from shelf, loss Rs ${ex.lossAtCost.roundToInt()}",
+                                                        fontSize = 12.sp,
+                                                        color = Color(0xFFE5484D),
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
                                                 Text(
-                                                    text = ex.name,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 13.sp,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = "Remove from shelf, loss Rs ${ex.lossAtCost.roundToInt()}",
+                                                    text = "${ex.units} u",
                                                     fontSize = 12.sp,
-                                                    color = Color(0xFFE5484D),
-                                                    fontWeight = FontWeight.SemiBold
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFFE5484D)
                                                 )
                                             }
-                                            Text(
-                                                text = "${ex.units} u",
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color(0xFFE5484D)
-                                            )
+                                            OutlinedButton(
+                                                onClick = { writeOffTarget = ex },
+                                                shape = RoundedCornerShape(10.dp),
+                                                border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFE5484D)),
+                                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE5484D)),
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                                            ) {
+                                                Text("Remove expired stock", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                            }
                                         }
                                     }
                                 }
@@ -379,6 +396,44 @@ fun ExpiryPlanScreen(
                 }
             }
         }
+    }
+
+    writeOffTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { if (!state.isWritingOff) writeOffTarget = null },
+            title = { Text("Remove expired stock?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("Remove ${target.units} units of ${target.name}? Loss at cost: Rs ${target.lossAtCost.roundToInt()}. This cannot be undone.")
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.isWritingOff,
+                    onClick = {
+                        viewModel.writeOffExpired(
+                            item = target,
+                            onSuccess = { msg ->
+                                writeOffTarget = null
+                                coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
+                            },
+                            onError = { errMsg ->
+                                writeOffTarget = null
+                                coroutineScope.launch { snackbarHostState.showSnackbar(errMsg) }
+                            }
+                        )
+                    }
+                ) {
+                    Text("Remove", color = Color(0xFFE5484D), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !state.isWritingOff,
+                    onClick = { writeOffTarget = null }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

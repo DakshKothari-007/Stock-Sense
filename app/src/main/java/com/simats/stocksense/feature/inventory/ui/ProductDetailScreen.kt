@@ -88,7 +88,13 @@ fun ProductDetailScreen(
                 }
             )
         },
-        onSalesAnalyticsClick = onSalesAnalyticsClick
+        onSalesAnalyticsClick = onSalesAnalyticsClick,
+        onWriteOffExpired = {
+            viewModel.writeOffExpired(
+                onSuccess = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() },
+                onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
+            )
+        }
     )
 }
 
@@ -99,8 +105,10 @@ fun ProductDetailScreenContent(
     onBackClick: () -> Unit = {},
     onEditClick: () -> Unit = {},
     onReorderClick: () -> Unit = {},
-    onSalesAnalyticsClick: () -> Unit = {}
+    onSalesAnalyticsClick: () -> Unit = {},
+    onWriteOffExpired: () -> Unit = {}
 ) {
+    var showWriteOffConfirm by remember { mutableStateOf(false) }
     val primaryColor = MainYellow
     val accentColor = SoftLightBlue
 
@@ -108,6 +116,35 @@ fun ProductDetailScreenContent(
         modifier = Modifier.fillMaxSize(),
         color = CreamBackground
     ) {
+        if (showWriteOffConfirm) {
+            val estLoss = Math.round(uiState.product.rawUnits * uiState.rawCostPrice)
+            AlertDialog(
+                onDismissRequest = { if (!uiState.isWritingOff) showWriteOffConfirm = false },
+                title = { Text("Remove expired stock?", fontWeight = FontWeight.Bold) },
+                text = {
+                    Text("Remove ${uiState.product.rawUnits} units of ${uiState.product.name}? Loss at cost: Rs $estLoss. This cannot be undone.")
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !uiState.isWritingOff,
+                        onClick = {
+                            showWriteOffConfirm = false
+                            onWriteOffExpired()
+                        }
+                    ) {
+                        Text("Remove", color = Color(0xFFE5484D), fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !uiState.isWritingOff,
+                        onClick = { showWriteOffConfirm = false }
+                    ) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
         when {
             uiState.isLoading -> {
                 // Loading Spinner
@@ -453,6 +490,18 @@ fun ProductDetailScreenContent(
                                             Text("Shelf life used", fontSize = 11.sp, color = MutedInk)
                                             val pctText = uiState.product.shelfLifeUsedPct?.let { "${Math.round(it)}%" } ?: "—"
                                             Text(pctText, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = InkDark)
+                                        }
+                                    }
+                                    if (uiState.product.expiryStatus == "expired" && uiState.product.rawUnits > 0) {
+                                        OutlinedButton(
+                                            onClick = { showWriteOffConfirm = true },
+                                            enabled = !uiState.isWritingOff,
+                                            shape = RoundedCornerShape(10.dp),
+                                            border = BorderStroke(1.5.dp, Color(0xFFE5484D)),
+                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE5484D)),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text("Remove expired stock", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }

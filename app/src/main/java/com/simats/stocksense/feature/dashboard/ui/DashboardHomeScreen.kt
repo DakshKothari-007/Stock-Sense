@@ -576,6 +576,7 @@ fun DashboardHomeContent(
                 val urgCount = data.inventory?.urgentCount ?: 0
                 val watCount = data.inventory?.watchCount ?: 0
                 val expTotal = expCount + urgCount + watCount
+                val expLossTotal = Math.round(data.inventory?.expiredLossTotal ?: 0.0)
                 BoldCard(
                     modifier = Modifier
                         .weight(1f)
@@ -612,6 +613,19 @@ fun DashboardHomeContent(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        if (expLossTotal > 0) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Expired loss, last 30 days: Rs $expLossTotal",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF0B1230).copy(alpha = 0.85f),
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 9.sp,
+                                maxLines = 2,
+                                lineHeight = 11.sp,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }

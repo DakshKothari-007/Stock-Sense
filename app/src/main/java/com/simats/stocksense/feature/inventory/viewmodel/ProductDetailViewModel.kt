@@ -35,12 +35,14 @@ data class SalesBarPoint(
 data class ProductDetailUiState(
     val isLoading: Boolean = true,
     val isOrdering: Boolean = false,
+    val isWritingOff: Boolean = false,
     val errorMessage: String? = null,
     val product: InventoryProduct = InventoryProduct(),
     val categoryName: String = "—",
     val description: String = "—",
     val minimumStockThreshold: Int = 0,
     val costPrice: String = "—",
+    val rawCostPrice: Double = 0.0,
     val stockCoverDays: Double? = null,
     val stockCoverDaysText: String = "—",
     val stockCoverLabel: String = "Stock cover pace",
@@ -76,6 +78,31 @@ class ProductDetailViewModel(
      * Loads product details from GET /inventory/get_product_detail.php
      * and 7-day sales history from GET /sales/product_history.php.
      */
+    fun writeOffExpired(
+        onSuccess: (String) -> Unit = {},
+        onError: (String) -> Unit = {}
+    ) {
+        val pid = _uiState.value.product.id.toIntOrNull() ?: currentProductId ?: return
+        if (_uiState.value.isWritingOff) return
+        _uiState.update { it.copy(isWritingOff = true) }
+        viewModelScope.launch {
+            repository.writeOffExpired(pid).fold(
+                onSuccess = { data ->
+                    _uiState.update { it.copy(isWritingOff = false) }
+                    com.simats.stocksense.data.repository.DashboardRepository.markStale()
+                    val unitsRemoved = data.unitsRemoved ?: 0
+                    val lossWhole = Math.round(data.loss ?: 0.0)
+                    loadProduct(productId = pid)
+                    onSuccess("$unitsRemoved units removed, loss Rs $lossWhole")
+                },
+                onFailure = { err ->
+                    _uiState.update { it.copy(isWritingOff = false) }
+                    onError(err.message ?: "Failed to remove expired stock.")
+                }
+            )
+        }
+    }
+
     fun loadProduct(productId: Int? = null, sku: String? = null) {
         val targetId = when {
             productId != null -> productId
@@ -264,6 +291,7 @@ class ProductDetailViewModel(
                             description = domainProduct.description ?: "—",
                             minimumStockThreshold = threshold,
                             costPrice = formattedCostPrice,
+                            rawCostPrice = rawCostPrice,
                             stockCoverDays = coverDays,
                             stockCoverDaysText = coverText,
                             stockCoverLabel = coverLabel,

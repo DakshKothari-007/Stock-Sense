@@ -58,7 +58,8 @@ data class DashboardInventoryInfo(
     @SerializedName("slow_moving_count") val slowMovingCount: Int? = 0,
     @SerializedName("watch_count") val watchCount: Int? = 0,
     @SerializedName("urgent_count") val urgentCount: Int? = 0,
-    @SerializedName("expired_count") val expiredCount: Int? = 0
+    @SerializedName("expired_count") val expiredCount: Int? = 0,
+    @SerializedName("expired_loss_total") val expiredLossTotal: Double? = 0.0
 )
 
 data class DashboardAlerts(

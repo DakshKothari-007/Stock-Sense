@@ -31,6 +31,11 @@ interface InventoryApiService {
         @Query("lang") lang: String? = null
     ): Response<ExpiryPlanListResponse>
 
+    @POST("inventory/write_off_expired.php")
+    suspend fun writeOffExpired(
+        @Body request: WriteOffExpiredRequest
+    ): Response<WriteOffExpiredResponse>
+
     @GET("inventory/get_product_detail.php")
     suspend fun getProductDetail(
         @Query("id") id: Int? = null,
