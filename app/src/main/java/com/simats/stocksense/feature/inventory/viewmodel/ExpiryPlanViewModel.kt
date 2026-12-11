@@ -22,6 +22,7 @@ data class ExpiryPlanUiState(
     val expiredItems: List<ExpiryExpiredItemDto> = emptyList(),
     val onTrackItems: List<ExpiryOnTrackItemDto> = emptyList(),
     val activeOffers: List<ActiveOfferDto> = emptyList(),
+    val sellingPriceByProductId: Map<Int, Double> = emptyMap(),
     val expiredLossTotal: Double = 0.0,
     val isWritingOff: Boolean = false,
     val isOfferActionRunning: Boolean = false,
@@ -44,6 +45,13 @@ class ExpiryPlanViewModel(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             val activeList = offersRepository.getActiveProductOffers().getOrElse { emptyList() }
+            val priceMap = repository.fetchProducts(expiry = "at_risk", limit = 200)
+                .getOrNull()?.products.orEmpty()
+                .mapNotNull { prod ->
+                    val pid = prod.id?.toString()?.toDoubleOrNull()?.toInt() ?: return@mapNotNull null
+                    val p = prod.rawPrice ?: prod.price?.toString()?.replace("₹", "")?.replace(",", "")?.trim()?.toDoubleOrNull()
+                    if (p != null && p > 0.0) pid to p else null
+                }.toMap()
             repository.fetchExpiryPlans(ai = ai).fold(
                 onSuccess = { data ->
                     _uiState.value = ExpiryPlanUiState(
@@ -53,6 +61,7 @@ class ExpiryPlanViewModel(
                         expiredItems = data.expiredItems.orEmpty(),
                         onTrackItems = data.onTrackItems.orEmpty(),
                         activeOffers = activeList,
+                        sellingPriceByProductId = priceMap,
                         expiredLossTotal = data.expiredLossTotal ?: 0.0,
                         source = data.source
                     )
@@ -61,6 +70,7 @@ class ExpiryPlanViewModel(
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         activeOffers = activeList,
+                        sellingPriceByProductId = priceMap,
                         errorMessage = err.message ?: "Failed to load expiry offer plans."
                     )
                 }

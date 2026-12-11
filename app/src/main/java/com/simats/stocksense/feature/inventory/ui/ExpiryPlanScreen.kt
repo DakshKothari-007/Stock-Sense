@@ -311,6 +311,7 @@ fun ExpiryPlanScreen(
                     itemsIndexed(state.items, key = { _, it -> it.productId }) { _, item ->
                         ExpiryPlanProductCard(
                             item = item,
+                            sellingPrice = state.sellingPriceByProductId[item.productId],
                             isExpanded = expandedProductId == item.productId,
                             selectedPlanKey = selectedTabByProduct[item.productId] ?: item.chosenPlan,
                             onToggleExpand = {
@@ -545,6 +546,7 @@ fun ExpiryPlanScreen(
 @Composable
 private fun ExpiryPlanProductCard(
     item: ExpiryPlanItemDto,
+    sellingPrice: Double?,
     isExpanded: Boolean,
     selectedPlanKey: String,
     onToggleExpand: () -> Unit,
@@ -553,7 +555,16 @@ private fun ExpiryPlanProductCard(
     onRequestStopOffer: () -> Unit
 ) {
     val isAi = item.source == "ai"
-    val activeRows = item.plans?.get(selectedPlanKey)?.rows ?: item.rows.orEmpty()
+    val gentlePlan = item.plans?.get("gentle")
+    val balancedPlan = item.plans?.get("balanced")
+    val aggressivePlan = item.plans?.get("aggressive")
+    val allPlansIdentical = gentlePlan != null && balancedPlan != null && aggressivePlan != null &&
+        gentlePlan.endPrice == balancedPlan.endPrice &&
+        balancedPlan.endPrice == aggressivePlan.endPrice &&
+        gentlePlan.effectivePct == balancedPlan.effectivePct &&
+        balancedPlan.effectivePct == aggressivePlan.effectivePct
+    val effectivePlanKey = if (allPlansIdentical) item.chosenPlan else selectedPlanKey
+    val activeRows = item.plans?.get(effectivePlanKey)?.rows ?: item.rows.orEmpty()
 
     BoldCard(
         modifier = Modifier.fillMaxWidth(),
@@ -682,26 +693,50 @@ private fun ExpiryPlanProductCard(
                     )
                 }
 
-                // Plan tabs
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("gentle", "balanced", "aggressive").forEach { planKey ->
-                        if (item.plans?.containsKey(planKey) == true) {
-                            val selected = selectedPlanKey == planKey
-                            val isRecommended = item.chosenPlan == planKey
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (selected) MainYellow else MaterialTheme.colorScheme.surfaceVariant)
-                                    .border(1.5.dp, InkDark, RoundedCornerShape(8.dp))
-                                    .clickable { onSelectPlanTab(planKey) }
-                                    .padding(horizontal = 10.dp, vertical = 5.dp)
-                            ) {
-                                Text(
-                                    text = planKey.replaceFirstChar { it.uppercase() } + if (isRecommended) " ★" else "",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (selected) Color(0xFF0B1230) else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                // Plan tabs (or single Offer plan when all 3 plans are identical)
+                if (allPlansIdentical) {
+                    Text(
+                        text = "This product has little margin, so all three plans give the same offer.",
+                        fontSize = 11.sp,
+                        color = MutedInk
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MainYellow)
+                                .border(1.5.dp, InkDark, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = "Offer plan",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0B1230)
+                            )
+                        }
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("gentle", "balanced", "aggressive").forEach { planKey ->
+                            if (item.plans?.containsKey(planKey) == true) {
+                                val selected = effectivePlanKey == planKey
+                                val isRecommended = item.chosenPlan == planKey
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (selected) MainYellow else MaterialTheme.colorScheme.surfaceVariant)
+                                        .border(1.5.dp, InkDark, RoundedCornerShape(8.dp))
+                                        .clickable { onSelectPlanTab(planKey) }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = planKey.replaceFirstChar { it.uppercase() } + if (isRecommended) " ★" else "",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selected) Color(0xFF0B1230) else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }
@@ -724,18 +759,23 @@ private fun ExpiryPlanProductCard(
                         color = MutedInk
                     )
                 } else {
-                    val activeOption = item.plans?.get(selectedPlanKey)
+                    val activeOption = item.plans?.get(effectivePlanKey)
                     val canStart = activeOption?.canStart != false
                     val firstRow = activeRows.firstOrNull()
                     val lastRow = activeRows.lastOrNull()
-                    val fromPrice = firstRow?.price ?: firstRow?.offerPrice ?: item.todayPrice
-                    val toPrice = activeOption?.endPrice ?: lastRow?.price ?: lastRow?.offerPrice ?: fromPrice
+                    val firstRowPrice = firstRow?.price ?: firstRow?.offerPrice ?: item.todayPrice
+                    val firstRowPct = firstRow?.discountPct ?: item.todayDiscountPct
+                    val inferredSellingPrice = if (firstRowPct in 1..99) {
+                        kotlin.math.round(firstRowPrice / (1.0 - firstRowPct / 100.0))
+                    } else firstRowPrice
+                    val fromPrice = sellingPrice ?: item.activeOffer?.originalPrice ?: inferredSellingPrice
+                    val toPrice = activeOption?.endPrice ?: lastRow?.price ?: lastRow?.offerPrice ?: firstRowPrice
                     val effectivePct = activeOption?.effectivePct
                         ?: if (fromPrice > 0) kotlin.math.round(((fromPrice - toPrice) / fromPrice) * 100.0).toInt() else 0
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         BoldButton(
-                            text = if (item.chosenPlan == selectedPlanKey) "Start this plan (AI recommended)" else "Start this plan",
-                            onClick = { onRequestStartOffer(selectedPlanKey, fromPrice, toPrice, effectivePct) },
+                            text = if (!allPlansIdentical && item.chosenPlan == effectivePlanKey) "Start this plan (AI recommended)" else "Start this plan",
+                            onClick = { onRequestStartOffer(effectivePlanKey, fromPrice, toPrice, effectivePct) },
                             enabled = canStart,
                             modifier = Modifier.fillMaxWidth(),
                             isPrimary = true
