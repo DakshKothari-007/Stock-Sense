@@ -480,6 +480,35 @@ fun RecordSaleScreen(
                             }
                         }
 
+                        val offerSavings = uiState.items.sumOf { item ->
+                            val orig = item.originalPrice
+                            if (orig != null && orig > item.unitPrice && item.offerDiscountPct != null && item.offerDiscountPct > 0.0) {
+                                (orig - item.unitPrice) * item.quantity
+                            } else 0.0
+                        }
+                        if (offerSavings > 0.0) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Offer savings",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF059669),
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    text = "−${NumberFormatUtil.formatIndianRupees(offerSavings)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF059669),
+                                    fontSize = 13.sp
+                                )
+                            }
+                        }
+
                         if (uiState.bundleDiscount > 0.0) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),

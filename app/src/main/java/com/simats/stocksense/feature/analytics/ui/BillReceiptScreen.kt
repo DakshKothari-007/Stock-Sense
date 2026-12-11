@@ -360,6 +360,34 @@ fun BillReceiptScreen(
                                 )
                             }
 
+                            val offerSavings = bill.items.sumOf { item ->
+                                val orig = item.originalPrice
+                                if (orig != null && orig > item.unitPrice && item.offerDiscountPct != null && item.offerDiscountPct > 0.0) {
+                                    (orig - item.unitPrice) * item.quantity
+                                } else 0.0
+                            }
+                            if (offerSavings > 0.0) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "Offer savings",
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = PaperInk
+                                    )
+                                    Text(
+                                        text = "-${ReceiptFormatter.formatPlainAmount(offerSavings)}",
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = PaperInk
+                                    )
+                                }
+                            }
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
