@@ -52,6 +52,8 @@ fun ExpiryPlanScreen(
     val selectedTabByProduct = remember { mutableStateMapOf<Int, String>() }
     var onTrackExpanded by remember { mutableStateOf(false) }
     var writeOffTarget by remember { mutableStateOf<ExpiryExpiredItemDto?>(null) }
+    var startOfferTarget by remember { mutableStateOf<Triple<ExpiryPlanItemDto, String, Pair<Double, Double>>?>(null) }
+    var stopOfferTarget by remember { mutableStateOf<Pair<Int, String>?>(null) }
 
     LaunchedEffect(initialProductId, state.items) {
         val targetId = initialProductId ?: return@LaunchedEffect
@@ -309,32 +311,45 @@ fun ExpiryPlanScreen(
                                     selectedTabByProduct[item.productId] = item.chosenPlan
                                 }
                             },
-                            onSelectPlanTab = { key -> selectedTabByProduct[item.productId] = key }
+                            onSelectPlanTab = { key -> selectedTabByProduct[item.productId] = key },
+                            onRequestStartOffer = { planType, fromPrice, toPrice ->
+                                startOfferTarget = Triple(item, planType, fromPrice to toPrice)
+                            },
+                            onRequestStopOffer = {
+                                stopOfferTarget = item.productId to item.name
+                            }
                         )
                     }
 
-                    // Today's offers list
-                    if (state.items.isNotEmpty()) {
-                        item(key = "todays_offers") {
-                            BoldCard(
-                                modifier = Modifier.fillMaxWidth(),
-                                backgroundColor = MaterialTheme.colorScheme.surface,
-                                contentPadding = PaddingValues(14.dp)
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Today's offers list (running offers only)
+                    item(key = "todays_offers") {
+                        BoldCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            backgroundColor = MaterialTheme.colorScheme.surface,
+                            contentPadding = PaddingValues(14.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "Today's Offers",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 15.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                if (state.activeOffers.isEmpty()) {
                                     Text(
-                                        text = "Today's Offers",
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 15.sp,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        text = "No offers running. Start a plan to see today's offers here.",
+                                        fontSize = 13.sp,
+                                        color = MutedInk
                                     )
-                                    state.items.forEach { it ->
+                                } else {
+                                    state.activeOffers.forEach { ao ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
-                                                text = it.name,
+                                                text = ao.name ?: "Product #${ao.productId ?: 0}",
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 modifier = Modifier.weight(1f),
@@ -342,7 +357,7 @@ fun ExpiryPlanScreen(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = "${wholeRs(it.todayPrice)} (${it.todayDiscountPct}% off)",
+                                                text = "${wholeRs(ao.offerPrice)} (${ao.pct}% off)",
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Bold
                                             )
@@ -435,6 +450,87 @@ fun ExpiryPlanScreen(
             }
         )
     }
+
+    startOfferTarget?.let { (targetItem, planType, prices) ->
+        val (fromPrice, toPrice) = prices
+        val days = if (targetItem.daysLeft > 0) targetItem.daysLeft else 1
+        AlertDialog(
+            onDismissRequest = { if (!state.isOfferActionRunning) startOfferTarget = null },
+            title = { Text("Start offer plan?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("Start $planType plan for ${targetItem.name}? Prices drop from ${wholeRs(fromPrice)} to ${wholeRs(toPrice)} over $days ${if (days == 1) "day" else "days"}. Billing will apply the offer automatically.")
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.isOfferActionRunning,
+                    onClick = {
+                        viewModel.startOffer(
+                            productId = targetItem.productId,
+                            productName = targetItem.name,
+                            planType = planType,
+                            onSuccess = { msg ->
+                                startOfferTarget = null
+                                coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
+                            },
+                            onError = { errMsg ->
+                                startOfferTarget = null
+                                coroutineScope.launch { snackbarHostState.showSnackbar(errMsg) }
+                            }
+                        )
+                    }
+                ) {
+                    Text("Start plan", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !state.isOfferActionRunning,
+                    onClick = { startOfferTarget = null }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    stopOfferTarget?.let { (pid, name) ->
+        AlertDialog(
+            onDismissRequest = { if (!state.isOfferActionRunning) stopOfferTarget = null },
+            title = { Text("Stop active offer?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("Stop the running offer for $name? Billing will revert to the regular selling price.")
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.isOfferActionRunning,
+                    onClick = {
+                        viewModel.stopOffer(
+                            productId = pid,
+                            productName = name,
+                            onSuccess = { msg ->
+                                stopOfferTarget = null
+                                coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
+                            },
+                            onError = { errMsg ->
+                                stopOfferTarget = null
+                                coroutineScope.launch { snackbarHostState.showSnackbar(errMsg) }
+                            }
+                        )
+                    }
+                ) {
+                    Text("Stop offer", color = Color(0xFFE5484D), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !state.isOfferActionRunning,
+                    onClick = { stopOfferTarget = null }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -443,7 +539,9 @@ private fun ExpiryPlanProductCard(
     isExpanded: Boolean,
     selectedPlanKey: String,
     onToggleExpand: () -> Unit,
-    onSelectPlanTab: (String) -> Unit
+    onSelectPlanTab: (String) -> Unit,
+    onRequestStartOffer: (planType: String, fromPrice: Double, toPrice: Double) -> Unit,
+    onRequestStopOffer: () -> Unit
 ) {
     val isAi = item.source == "ai"
     val activeRows = item.plans?.get(selectedPlanKey)?.rows ?: item.rows.orEmpty()
@@ -505,18 +603,37 @@ private fun ExpiryPlanProductCard(
                 }
 
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = item.chosenPlan.replaceFirstChar { it.uppercase() },
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MainBlue
-                    )
-                    Text(
-                        text = "${item.todayDiscountPct}% off · ${wholeRs(item.todayPrice)}",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    if (item.activeOffer != null) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFA7F3D0))
+                                .border(1.dp, InkDark, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "Running · ${item.activeOffer.pct}% off today · ${wholeRs(item.activeOffer.offerPrice)}",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF0B1230),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = item.chosenPlan.replaceFirstChar { it.uppercase() },
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MainBlue
+                        )
+                        Text(
+                            text = "${item.todayDiscountPct}% off · ${wholeRs(item.todayPrice)}",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                     Icon(
                         if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                         contentDescription = null,
@@ -561,6 +678,7 @@ private fun ExpiryPlanProductCard(
                     listOf("gentle", "balanced", "aggressive").forEach { planKey ->
                         if (item.plans?.containsKey(planKey) == true) {
                             val selected = selectedPlanKey == planKey
+                            val isRecommended = item.chosenPlan == planKey
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
@@ -570,7 +688,7 @@ private fun ExpiryPlanProductCard(
                                     .padding(horizontal = 10.dp, vertical = 5.dp)
                             ) {
                                 Text(
-                                    text = planKey.replaceFirstChar { it.uppercase() },
+                                    text = planKey.replaceFirstChar { it.uppercase() } + if (isRecommended) " ★" else "",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (selected) Color(0xFF0B1230) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -578,6 +696,28 @@ private fun ExpiryPlanProductCard(
                             }
                         }
                     }
+                }
+
+                if (item.activeOffer != null) {
+                    BoldButton(
+                        text = "Stop offer",
+                        onClick = onRequestStopOffer,
+                        modifier = Modifier.fillMaxWidth(),
+                        isPrimary = false,
+                        containerColor = Color(0xFFFFE5E7),
+                        contentColor = Color(0xFFE5484D)
+                    )
+                } else {
+                    val firstRow = activeRows.firstOrNull()
+                    val lastRow = activeRows.lastOrNull()
+                    val fromPrice = firstRow?.price ?: firstRow?.offerPrice ?: item.todayPrice
+                    val toPrice = lastRow?.price ?: lastRow?.offerPrice ?: fromPrice
+                    BoldButton(
+                        text = if (item.chosenPlan == selectedPlanKey) "Start this plan (AI recommended)" else "Start this plan",
+                        onClick = { onRequestStartOffer(selectedPlanKey, fromPrice, toPrice) },
+                        modifier = Modifier.fillMaxWidth(),
+                        isPrimary = true
+                    )
                 }
 
                 // Day-by-day table

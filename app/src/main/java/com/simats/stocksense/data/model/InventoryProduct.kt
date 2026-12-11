@@ -23,5 +23,6 @@ data class InventoryProduct(
     val expiryDate: String? = null,
     val daysToExpiry: Int? = null,
     val expiryStatus: String? = null,
-    val shelfLifeUsedPct: Double? = null
+    val shelfLifeUsedPct: Double? = null,
+    val activeOffer: ActiveOfferDto? = null
 )

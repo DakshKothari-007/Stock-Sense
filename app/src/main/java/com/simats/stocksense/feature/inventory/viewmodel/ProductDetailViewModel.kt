@@ -275,7 +275,8 @@ class ProductDetailViewModel(
                         expiryDate = data.expiryDate,
                         daysToExpiry = data.daysToExpiry,
                         expiryStatus = data.expiryStatus,
-                        shelfLifeUsedPct = data.shelfLifeUsedPct
+                        shelfLifeUsedPct = data.shelfLifeUsedPct,
+                        activeOffer = data.activeOffer
                     )
 
                     val activePartner = if (resolvedId > 0) {

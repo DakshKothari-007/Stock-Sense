@@ -2,11 +2,13 @@ package com.simats.stocksense.feature.inventory.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.simats.stocksense.data.model.ActiveOfferDto
 import com.simats.stocksense.data.model.ExpiryExpiredItemDto
 import com.simats.stocksense.data.model.ExpiryOnTrackItemDto
 import com.simats.stocksense.data.model.ExpiryPlanItemDto
 import com.simats.stocksense.data.repository.DashboardRepository
 import com.simats.stocksense.data.repository.InventoryRepository
+import com.simats.stocksense.data.repository.OffersRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,13 +21,16 @@ data class ExpiryPlanUiState(
     val items: List<ExpiryPlanItemDto> = emptyList(),
     val expiredItems: List<ExpiryExpiredItemDto> = emptyList(),
     val onTrackItems: List<ExpiryOnTrackItemDto> = emptyList(),
+    val activeOffers: List<ActiveOfferDto> = emptyList(),
     val expiredLossTotal: Double = 0.0,
     val isWritingOff: Boolean = false,
+    val isOfferActionRunning: Boolean = false,
     val source: String? = null
 )
 
 class ExpiryPlanViewModel(
-    private val repository: InventoryRepository = InventoryRepository()
+    private val repository: InventoryRepository = InventoryRepository(),
+    private val offersRepository: OffersRepository = OffersRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ExpiryPlanUiState())
@@ -38,6 +43,7 @@ class ExpiryPlanViewModel(
     fun loadPlans(ai: Int? = null) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            val activeList = offersRepository.getActiveProductOffers().getOrElse { emptyList() }
             repository.fetchExpiryPlans(ai = ai).fold(
                 onSuccess = { data ->
                     _uiState.value = ExpiryPlanUiState(
@@ -46,6 +52,7 @@ class ExpiryPlanViewModel(
                         items = data.items.orEmpty(),
                         expiredItems = data.expiredItems.orEmpty(),
                         onTrackItems = data.onTrackItems.orEmpty(),
+                        activeOffers = activeList,
                         expiredLossTotal = data.expiredLossTotal ?: 0.0,
                         source = data.source
                     )
@@ -53,8 +60,58 @@ class ExpiryPlanViewModel(
                 onFailure = { err ->
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
+                        activeOffers = activeList,
                         errorMessage = err.message ?: "Failed to load expiry offer plans."
                     )
+                }
+            )
+        }
+    }
+
+    fun startOffer(
+        productId: Int,
+        productName: String,
+        planType: String,
+        onSuccess: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (_uiState.value.isOfferActionRunning) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isOfferActionRunning = true)
+            offersRepository.startProductOffer(productId, planType).fold(
+                onSuccess = {
+                    _uiState.value = _uiState.value.copy(isOfferActionRunning = false)
+                    DashboardRepository.markStale()
+                    loadPlans()
+                    onSuccess("Started $planType plan for $productName")
+                },
+                onFailure = { err ->
+                    _uiState.value = _uiState.value.copy(isOfferActionRunning = false)
+                    onError(err.message ?: "Failed to start offer plan.")
+                }
+            )
+        }
+    }
+
+    fun stopOffer(
+        productId: Int,
+        productName: String,
+        onSuccess: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (_uiState.value.isOfferActionRunning) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isOfferActionRunning = true)
+            offersRepository.stopProductOffer(productId).fold(
+                onSuccess = {
+                    _uiState.value = _uiState.value.copy(isOfferActionRunning = false)
+                    DashboardRepository.markStale()
+                    loadPlans()
+                    onSuccess("Stopped offer for $productName")
+                },
+                onFailure = { err ->
+                    _uiState.value = _uiState.value.copy(isOfferActionRunning = false)
+                    onError(err.message ?: "Failed to stop offer.")
                 }
             )
         }

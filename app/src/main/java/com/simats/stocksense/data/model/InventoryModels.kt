@@ -45,6 +45,7 @@ data class NetworkInventoryProduct(
     @SerializedName("days_to_expiry") val daysToExpiry: Int? = null,
     @SerializedName("expiry_status") val expiryStatus: String? = null,
     @SerializedName("shelf_life_used_pct") val shelfLifeUsedPct: Double? = null,
+    @SerializedName("active_offer") val activeOffer: ActiveOfferDto? = null,
     @SerializedName("created_at") val createdAt: String? = null,
     @SerializedName("updated_at") val updatedAt: String? = null
 )
@@ -169,6 +170,7 @@ data class ProductDetailData(
     @SerializedName("days_to_expiry") val daysToExpiry: Int? = null,
     @SerializedName("expiry_status") val expiryStatus: String? = null,
     @SerializedName("shelf_life_used_pct") val shelfLifeUsedPct: Double? = null,
+    @SerializedName("active_offer") val activeOffer: ActiveOfferDto? = null,
     @SerializedName("stock_cover_days") val stockCoverDays: Double? = null,
     @SerializedName("unitsToReorder") val unitsToReorder: Int? = null,
     @SerializedName("suggested_reorder_units") val suggestedReorderUnits: Int? = null,
@@ -260,7 +262,8 @@ data class ExpiryPlanItemDto(
     @SerializedName("tip") val tip: String? = null,
     @SerializedName("pair_product_name") val pairProductName: String? = null,
     @SerializedName("margin_note") val marginNote: String? = null,
-    @SerializedName("source") val source: String? = "rules"
+    @SerializedName("source") val source: String? = "rules",
+    @SerializedName("active_offer") val activeOffer: ActiveOfferDto? = null
 )
 
 data class ExpiryExpiredItemDto(

@@ -541,17 +541,59 @@ private fun AddProductRowCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     val skuText = product.sku ?: "—"
-                    Text(
-                        text = "$skuText · $priceDisplay",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MutedInk,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    val activeOffer = product.activeOffer
+                    Row(
                         modifier = Modifier
                             .weight(1f, fill = false)
-                            .padding(end = 8.dp)
-                    )
+                            .padding(end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (activeOffer != null) {
+                            Text(
+                                text = "$skuText · ${NumberFormatUtil.formatIndianRupees(activeOffer.offerPrice)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = InkDark,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = NumberFormatUtil.formatIndianRupees(activeOffer.originalPrice),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
+                                ),
+                                color = MutedInk,
+                                fontSize = 10.sp,
+                                maxLines = 1
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = Color(0xFFA7F3D0),
+                                border = BorderStroke(1.dp, InkDark)
+                            ) {
+                                Text(
+                                    text = "${activeOffer.pct}% off",
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0B1230),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = "$skuText · $priceDisplay",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MutedInk,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
 
                     ExpiryBadge(
                         expiryStatus = product.expiryStatus,

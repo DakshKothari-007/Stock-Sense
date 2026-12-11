@@ -109,6 +109,8 @@ data class SaleBillItemDto(
     @SerializedName("category") val category: String? = null,
     @SerializedName("quantity") val quantity: Int? = 0,
     @SerializedName("unit_price") val unitPrice: Double? = 0.0,
+    @SerializedName("original_price") val originalPrice: Double? = null,
+    @SerializedName("offer_discount_pct") val offerDiscountPct: Double? = null,
     @SerializedName("line_total") val lineTotal: Double? = 0.0
 ) {
     val displayName: String get() = name?.ifBlank { null } ?: productName?.ifBlank { null } ?: "Unknown Product"

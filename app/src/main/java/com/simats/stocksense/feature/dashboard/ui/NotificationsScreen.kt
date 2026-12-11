@@ -146,6 +146,7 @@ fun NotificationsScreen(
                         "all" to "All",
                         "low_stock" to "Low stock",
                         "expiry" to "Expiry",
+                        "offer" to "Offers",
                         "slow_moving" to "Slow moving",
                         "sales" to "Sales",
                         "import" to "Import"
@@ -270,7 +271,7 @@ fun NotificationsScreen(
                                                 onMarieBiscuitsClick()
                                             }
                                         }
-                                        "expiry" -> {
+                                        "expiry", "offer" -> {
                                             if (onExpiryPlanClick != null) {
                                                 onExpiryPlanClick()
                                             } else if (onInventoryClick != null) {
@@ -365,6 +366,7 @@ private fun NotificationCard(
                         val iconBg = when (item.type) {
                             "sales" -> SoftLightBlue
                             "expiry" -> MainYellow
+                            "offer" -> Color(0xFFA7F3D0)
                             "weekly_digest", "digest" -> SoftPeach
                             "import" -> SoftLavender
                             else -> PaleBlue
@@ -379,6 +381,20 @@ private fun NotificationCard(
                             contentAlignment = Alignment.Center
                         ) {
                             when (item.type) {
+                                "offer" -> {
+                                    Canvas(modifier = Modifier.size(20.dp)) {
+                                        val p = Path().apply {
+                                            moveTo(size.width * 0.2f, size.height * 0.2f)
+                                            lineTo(size.width * 0.55f, size.height * 0.2f)
+                                            lineTo(size.width * 0.85f, size.height * 0.5f)
+                                            lineTo(size.width * 0.5f, size.height * 0.85f)
+                                            lineTo(size.width * 0.2f, size.height * 0.55f)
+                                            close()
+                                        }
+                                        drawPath(p, color = OnPastelInk, style = Stroke(width = 2.dp.toPx(), join = StrokeJoin.Round))
+                                        drawCircle(color = OnPastelInk, radius = 1.6.dp.toPx(), center = Offset(size.width * 0.36f, size.height * 0.36f))
+                                    }
+                                }
                                 "expiry" -> {
                                     Canvas(modifier = Modifier.size(20.dp)) {
                                         drawCircle(

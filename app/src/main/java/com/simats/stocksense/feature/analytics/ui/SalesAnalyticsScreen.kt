@@ -73,7 +73,9 @@ fun SalesAnalyticsScreen(
                 name = itemDto.displayName,
                 quantity = itemDto.quantity ?: 1,
                 unitPrice = itemDto.unitPrice ?: 0.0,
-                lineTotal = itemDto.lineTotal ?: ((itemDto.quantity ?: 1) * (itemDto.unitPrice ?: 0.0))
+                lineTotal = itemDto.lineTotal ?: ((itemDto.quantity ?: 1) * (itemDto.unitPrice ?: 0.0)),
+                originalPrice = itemDto.originalPrice,
+                offerDiscountPct = itemDto.offerDiscountPct
             )
         }
         val gstin = sessionManager.getGstin() ?: sessionManager.getStoreProfile().gstin

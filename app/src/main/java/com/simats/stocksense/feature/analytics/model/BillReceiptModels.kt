@@ -23,7 +23,9 @@ data class BillReceiptItem(
     val name: String,
     val quantity: Int,
     val unitPrice: Double,
-    val lineTotal: Double
+    val lineTotal: Double,
+    val originalPrice: Double? = null,
+    val offerDiscountPct: Double? = null
 )
 
 sealed class PhoneNumberValidationResult {

@@ -49,3 +49,52 @@ data class EndBundleOfferResponse(
     @SerializedName("message") val message: String? = null,
     @SerializedName("data") val data: EndBundleOfferData? = null
 )
+
+data class ActiveOfferDto(
+    @SerializedName("offer_id") val offerId: Int = 0,
+    @SerializedName("product_id") val productId: Int? = null,
+    @SerializedName("name") val name: String? = null,
+    @SerializedName("sku") val sku: String? = null,
+    @SerializedName("units") val units: Int? = null,
+    @SerializedName("expiry_date") val expiryDate: String? = null,
+    @SerializedName("plan_type") val planType: String = "balanced",
+    @SerializedName("pct") val pct: Int = 0,
+    @SerializedName("offer_price") val offerPrice: Double = 0.0,
+    @SerializedName("original_price") val originalPrice: Double = 0.0,
+    @SerializedName("ends_on") val endsOn: String? = null
+)
+
+data class StartProductOfferRequest(
+    @SerializedName("product_id") val productId: Int,
+    @SerializedName("plan_type") val planType: String
+)
+
+data class StartProductOfferData(
+    @SerializedName("offer") val offer: ActiveOfferDto? = null
+)
+
+data class StartProductOfferResponse(
+    @SerializedName("status") val status: Boolean? = null,
+    @SerializedName("message") val message: String? = null,
+    @SerializedName("data") val data: StartProductOfferData? = null
+)
+
+data class StopProductOfferRequest(
+    @SerializedName("product_id") val productId: Int
+)
+
+data class StopProductOfferResponse(
+    @SerializedName("status") val status: Boolean? = null,
+    @SerializedName("message") val message: String? = null
+)
+
+data class ActiveProductOffersData(
+    @SerializedName("count") val count: Int? = 0,
+    @SerializedName("offers") val offers: List<ActiveOfferDto>? = emptyList()
+)
+
+data class ActiveProductOffersResponse(
+    @SerializedName("status") val status: Boolean? = null,
+    @SerializedName("message") val message: String? = null,
+    @SerializedName("data") val data: ActiveProductOffersData? = null
+)

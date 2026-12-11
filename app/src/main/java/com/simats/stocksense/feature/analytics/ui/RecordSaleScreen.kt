@@ -593,7 +593,9 @@ fun RecordSaleScreen(
                         name = itemDto.displayName,
                         quantity = itemDto.quantity ?: 1,
                         unitPrice = itemDto.unitPrice ?: 0.0,
-                        lineTotal = itemDto.lineTotal ?: ((itemDto.quantity ?: 1) * (itemDto.unitPrice ?: 0.0))
+                        lineTotal = itemDto.lineTotal ?: ((itemDto.quantity ?: 1) * (itemDto.unitPrice ?: 0.0)),
+                        originalPrice = itemDto.originalPrice,
+                        offerDiscountPct = itemDto.offerDiscountPct
                     )
                 }
                 val gstin = NetworkClient.getSessionManager()?.getGstin()
@@ -723,14 +725,55 @@ private fun BillItemCard(
                     }
 
                     // SKU · ₹Price each
-                    Text(
-                        text = "${item.sku} · ${NumberFormatUtil.formatIndianRupees(item.unitPrice)} each",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MutedInk,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (item.originalPrice != null && item.offerDiscountPct != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = "${item.sku} · ${NumberFormatUtil.formatIndianRupees(item.unitPrice)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = InkDark,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = NumberFormatUtil.formatIndianRupees(item.originalPrice),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
+                                ),
+                                color = MutedInk,
+                                fontSize = 11.sp,
+                                maxLines = 1
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = Color(0xFFA7F3D0),
+                                border = BorderStroke(1.dp, InkDark)
+                            ) {
+                                Text(
+                                    text = "${item.offerDiscountPct.toInt()}% off",
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0B1230),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = "${item.sku} · ${NumberFormatUtil.formatIndianRupees(item.unitPrice)} each",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MutedInk,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     ExpiryBadge(
                         expiryStatus = item.expiryStatus,
                         daysToExpiry = item.daysToExpiry,

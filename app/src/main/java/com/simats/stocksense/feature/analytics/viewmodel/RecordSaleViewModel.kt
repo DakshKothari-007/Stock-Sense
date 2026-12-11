@@ -27,6 +27,8 @@ data class BillItem(
     val sku: String,
     val category: String = "",
     val unitPrice: Double,
+    val originalPrice: Double? = null,
+    val offerDiscountPct: Double? = null,
     val availableStock: Int,
     val quantity: Int = 1,
     val expiryDate: String? = null,
@@ -57,6 +59,7 @@ data class RecordSaleUiState(
     val removedOfferIds: Set<Int> = emptySet(),
     val appliedOffers: List<AppliedBundleOfferDto> = emptyList(),
     val bundleDiscount: Double = 0.0,
+    val previewSubtotal: Double? = null,
     val netTotalAmount: Double? = null,
 
     // Add Product Screen state
@@ -205,7 +208,9 @@ class RecordSaleViewModel(
                                     billItem.copy(
                                         availableStock = freshStock,
                                         quantity = adjustedQty,
-                                        unitPrice = extractProductPrice(matchingProduct)
+                                        unitPrice = matchingProduct.activeOffer?.offerPrice ?: extractProductPrice(matchingProduct),
+                                        originalPrice = matchingProduct.activeOffer?.originalPrice,
+                                        offerDiscountPct = matchingProduct.activeOffer?.pct?.toDouble()
                                     )
                                 )
                             }
@@ -249,7 +254,10 @@ class RecordSaleViewModel(
 
         if (availableStock <= 0) return // Out of stock items cannot be added
 
-        val unitPrice = extractProductPrice(product)
+        val activeOffer = product.activeOffer
+        val unitPrice = activeOffer?.offerPrice ?: extractProductPrice(product)
+        val originalPrice = activeOffer?.originalPrice
+        val offerDiscountPct = activeOffer?.pct?.toDouble()
         val currentItems = _uiState.value.items.toMutableList()
         val existingIndex = currentItems.indexOfFirst { it.productId == prodId }
 
@@ -259,7 +267,9 @@ class RecordSaleViewModel(
                 currentItems[existingIndex] = existing.copy(
                     quantity = existing.quantity + 1,
                     availableStock = availableStock,
-                    unitPrice = unitPrice
+                    unitPrice = unitPrice,
+                    originalPrice = originalPrice,
+                    offerDiscountPct = offerDiscountPct
                 )
             }
         } else {
@@ -270,6 +280,8 @@ class RecordSaleViewModel(
                     sku = product.sku ?: "—",
                     category = product.category ?: "",
                     unitPrice = unitPrice,
+                    originalPrice = originalPrice,
+                    offerDiscountPct = offerDiscountPct,
                     availableStock = availableStock,
                     quantity = 1,
                     expiryDate = product.expiryDate,
@@ -375,6 +387,7 @@ class RecordSaleViewModel(
                         it.copy(
                             appliedOffers = data.appliedOffers.orEmpty(),
                             bundleDiscount = data.bundleDiscount ?: 0.0,
+                            previewSubtotal = data.subtotal,
                             netTotalAmount = data.totalAmount
                         )
                     }
@@ -385,6 +398,7 @@ class RecordSaleViewModel(
                         it.copy(
                             appliedOffers = emptyList(),
                             bundleDiscount = 0.0,
+                            previewSubtotal = null,
                             netTotalAmount = null
                         )
                     }
@@ -404,6 +418,7 @@ class RecordSaleViewModel(
                 removedOfferIds = emptySet(),
                 appliedOffers = emptyList(),
                 bundleDiscount = 0.0,
+                previewSubtotal = null,
                 netTotalAmount = null
             )
         }
@@ -443,6 +458,8 @@ class RecordSaleViewModel(
                                 productName = ci.name,
                                 quantity = ci.quantity,
                                 unitPrice = ci.unitPrice,
+                                originalPrice = ci.originalPrice,
+                                offerDiscountPct = ci.offerDiscountPct,
                                 lineTotal = ci.quantity * ci.unitPrice
                             )
                         }
@@ -479,6 +496,8 @@ class RecordSaleViewModel(
                                 productName = ci.name,
                                 quantity = ci.quantity,
                                 unitPrice = ci.unitPrice,
+                                originalPrice = ci.originalPrice,
+                                offerDiscountPct = ci.offerDiscountPct,
                                 lineTotal = ci.quantity * ci.unitPrice
                             )
                         }

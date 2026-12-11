@@ -588,6 +588,23 @@ fun InventoryContent(
                                                         daysToExpiry = item.daysToExpiry,
                                                         onClick = { onExpiryBadgeClick(item) }
                                                     )
+                                                    if (item.activeOffer != null) {
+                                                        Surface(
+                                                            shape = RoundedCornerShape(6.dp),
+                                                            color = Color(0xFFA7F3D0),
+                                                            border = BorderStroke(1.dp, InkDark)
+                                                        ) {
+                                                            Text(
+                                                                text = "Offer ${item.activeOffer.pct}%",
+                                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                                fontSize = 10.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = Color(0xFF0B1230),
+                                                                maxLines = 1,
+                                                                softWrap = false
+                                                            )
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }

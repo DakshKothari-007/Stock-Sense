@@ -321,11 +321,15 @@ fun BillReceiptScreen(
                                                     .padding(start = 10.dp),
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
+                                                val offerSuffix = if (item.offerDiscountPct != null && item.originalPrice != null) {
+                                                    " (was ₹${Math.round(item.originalPrice)}, ${item.offerDiscountPct.toInt()}% off)"
+                                                } else ""
                                                 Text(
-                                                    text = "${item.quantity} x ${ReceiptFormatter.formatPlainAmount(item.unitPrice)}",
+                                                    text = "${item.quantity} x ${ReceiptFormatter.formatPlainAmount(item.unitPrice)}$offerSuffix",
                                                     fontFamily = FontFamily.Monospace,
                                                     fontSize = 11.sp,
-                                                    color = PaperMuted
+                                                    color = PaperMuted,
+                                                    modifier = Modifier.weight(1f, fill = false)
                                                 )
                                                 Text(
                                                     text = ReceiptFormatter.formatPlainAmount(item.lineTotal),

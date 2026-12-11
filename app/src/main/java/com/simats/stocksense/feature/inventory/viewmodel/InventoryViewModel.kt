@@ -393,7 +393,8 @@ class InventoryViewModel(
             expiryDate = item.expiryDate,
             daysToExpiry = item.daysToExpiry,
             expiryStatus = item.expiryStatus,
-            shelfLifeUsedPct = item.shelfLifeUsedPct
+            shelfLifeUsedPct = item.shelfLifeUsedPct,
+            activeOffer = item.activeOffer
         )
     }
 }
