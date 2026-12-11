@@ -242,6 +242,10 @@ data class ExpiryPlanOptionDto(
     @SerializedName("key") val key: String? = null,
     @SerializedName("label") val label: String? = null,
     @SerializedName("peak_discount_pct") val peakDiscountPct: Int? = 0,
+    @SerializedName("end_price") val endPrice: Double? = null,
+    @SerializedName("effective_pct") val effectivePct: Int? = null,
+    @SerializedName("can_start") val canStart: Boolean? = null,
+    @SerializedName("no_offer_reason") val noOfferReason: String? = null,
     @SerializedName("rows") val rows: List<ExpiryPlanRowDto>? = emptyList()
 )
 
@@ -263,6 +267,7 @@ data class ExpiryPlanItemDto(
     @SerializedName("pair_product_name") val pairProductName: String? = null,
     @SerializedName("margin_note") val marginNote: String? = null,
     @SerializedName("source") val source: String? = "rules",
+    @SerializedName("offer_possible") val offerPossible: Boolean? = null,
     @SerializedName("active_offer") val activeOffer: ActiveOfferDto? = null
 )
 

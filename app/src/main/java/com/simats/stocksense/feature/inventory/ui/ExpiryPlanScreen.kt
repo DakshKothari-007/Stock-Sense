@@ -36,6 +36,14 @@ import kotlin.math.roundToInt
 
 private fun wholeRs(v: Double?): String = "₹${(v ?: 0.0).roundToInt()}"
 
+private data class StartOfferTarget(
+    val item: ExpiryPlanItemDto,
+    val planType: String,
+    val fromPrice: Double,
+    val toPrice: Double,
+    val effectivePct: Int
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExpiryPlanScreen(
@@ -52,7 +60,7 @@ fun ExpiryPlanScreen(
     val selectedTabByProduct = remember { mutableStateMapOf<Int, String>() }
     var onTrackExpanded by remember { mutableStateOf(false) }
     var writeOffTarget by remember { mutableStateOf<ExpiryExpiredItemDto?>(null) }
-    var startOfferTarget by remember { mutableStateOf<Triple<ExpiryPlanItemDto, String, Pair<Double, Double>>?>(null) }
+    var startOfferTarget by remember { mutableStateOf<StartOfferTarget?>(null) }
     var stopOfferTarget by remember { mutableStateOf<Pair<Int, String>?>(null) }
 
     LaunchedEffect(initialProductId, state.items) {
@@ -312,8 +320,8 @@ fun ExpiryPlanScreen(
                                 }
                             },
                             onSelectPlanTab = { key -> selectedTabByProduct[item.productId] = key },
-                            onRequestStartOffer = { planType, fromPrice, toPrice ->
-                                startOfferTarget = Triple(item, planType, fromPrice to toPrice)
+                            onRequestStartOffer = { planType, fromPrice, toPrice, effectivePct ->
+                                startOfferTarget = StartOfferTarget(item, planType, fromPrice, toPrice, effectivePct)
                             },
                             onRequestStopOffer = {
                                 stopOfferTarget = item.productId to item.name
@@ -451,14 +459,15 @@ fun ExpiryPlanScreen(
         )
     }
 
-    startOfferTarget?.let { (targetItem, planType, prices) ->
-        val (fromPrice, toPrice) = prices
+    startOfferTarget?.let { target ->
+        val targetItem = target.item
+        val planType = target.planType
         val days = if (targetItem.daysLeft > 0) targetItem.daysLeft else 1
         AlertDialog(
             onDismissRequest = { if (!state.isOfferActionRunning) startOfferTarget = null },
             title = { Text("Start offer plan?", fontWeight = FontWeight.Bold) },
             text = {
-                Text("Start $planType plan for ${targetItem.name}? Prices drop from ${wholeRs(fromPrice)} to ${wholeRs(toPrice)} over $days ${if (days == 1) "day" else "days"}. Billing will apply the offer automatically.")
+                Text("Start $planType plan for ${targetItem.name}? Prices drop from ${wholeRs(target.fromPrice)} to ${wholeRs(target.toPrice)} (about ${target.effectivePct}% off) over $days ${if (days == 1) "day" else "days"}. Billing will apply the offer automatically.")
             },
             confirmButton = {
                 TextButton(
@@ -540,7 +549,7 @@ private fun ExpiryPlanProductCard(
     selectedPlanKey: String,
     onToggleExpand: () -> Unit,
     onSelectPlanTab: (String) -> Unit,
-    onRequestStartOffer: (planType: String, fromPrice: Double, toPrice: Double) -> Unit,
+    onRequestStartOffer: (planType: String, fromPrice: Double, toPrice: Double, effectivePct: Int) -> Unit,
     onRequestStopOffer: () -> Unit
 ) {
     val isAi = item.source == "ai"
@@ -707,17 +716,38 @@ private fun ExpiryPlanProductCard(
                         containerColor = Color(0xFFFFE5E7),
                         contentColor = Color(0xFFE5484D)
                     )
+                } else if (item.offerPossible == false) {
+                    Text(
+                        text = "No margin for an offer on this product",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MutedInk
+                    )
                 } else {
+                    val activeOption = item.plans?.get(selectedPlanKey)
+                    val canStart = activeOption?.canStart != false
                     val firstRow = activeRows.firstOrNull()
                     val lastRow = activeRows.lastOrNull()
                     val fromPrice = firstRow?.price ?: firstRow?.offerPrice ?: item.todayPrice
-                    val toPrice = lastRow?.price ?: lastRow?.offerPrice ?: fromPrice
-                    BoldButton(
-                        text = if (item.chosenPlan == selectedPlanKey) "Start this plan (AI recommended)" else "Start this plan",
-                        onClick = { onRequestStartOffer(selectedPlanKey, fromPrice, toPrice) },
-                        modifier = Modifier.fillMaxWidth(),
-                        isPrimary = true
-                    )
+                    val toPrice = activeOption?.endPrice ?: lastRow?.price ?: lastRow?.offerPrice ?: fromPrice
+                    val effectivePct = activeOption?.effectivePct
+                        ?: if (fromPrice > 0) kotlin.math.round(((fromPrice - toPrice) / fromPrice) * 100.0).toInt() else 0
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        BoldButton(
+                            text = if (item.chosenPlan == selectedPlanKey) "Start this plan (AI recommended)" else "Start this plan",
+                            onClick = { onRequestStartOffer(selectedPlanKey, fromPrice, toPrice, effectivePct) },
+                            enabled = canStart,
+                            modifier = Modifier.fillMaxWidth(),
+                            isPrimary = true
+                        )
+                        if (!canStart && !activeOption?.noOfferReason.isNullOrBlank()) {
+                            Text(
+                                text = activeOption?.noOfferReason.orEmpty(),
+                                fontSize = 11.sp,
+                                color = MutedInk
+                            )
+                        }
+                    }
                 }
 
                 // Day-by-day table
