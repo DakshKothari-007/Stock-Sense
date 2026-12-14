@@ -388,6 +388,8 @@ class InventoryViewModel(
             costPrice = item.costPrice?.toString(),
             rawPrice = rawPrice,
             rawUnits = rawUnits,
+            totalUnits = item.totalUnits,
+            batchUnits = item.batchUnits,
             description = item.description,
             mfgDate = item.mfgDate,
             expiryDate = item.expiryDate,

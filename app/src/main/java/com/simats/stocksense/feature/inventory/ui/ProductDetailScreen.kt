@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,6 +46,7 @@ import com.simats.stocksense.core.theme.*
 import com.simats.stocksense.core.util.NumberFormatUtil
 import com.simats.stocksense.core.util.ResponsiveContainer
 import com.simats.stocksense.core.util.rememberWindowSizeInfo
+import com.simats.stocksense.data.model.BatchDto
 import com.simats.stocksense.feature.inventory.icon.ProductAvatar
 import com.simats.stocksense.feature.inventory.viewmodel.ProductDetailUiState
 import com.simats.stocksense.feature.inventory.viewmodel.ProductDetailViewModel
@@ -94,6 +97,22 @@ fun ProductDetailScreen(
                 onSuccess = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() },
                 onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
             )
+        },
+        onUpdateBatch = { batchId, expiryDate, mfgDate, units, onDone, onErr ->
+            viewModel.updateBatch(
+                batchId = batchId,
+                expiryDate = expiryDate,
+                mfgDate = mfgDate,
+                units = units,
+                onSuccess = { msg ->
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    onDone()
+                },
+                onError = { msg ->
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    onErr(msg)
+                }
+            )
         }
     )
 }
@@ -106,9 +125,15 @@ fun ProductDetailScreenContent(
     onEditClick: () -> Unit = {},
     onReorderClick: () -> Unit = {},
     onSalesAnalyticsClick: () -> Unit = {},
-    onWriteOffExpired: () -> Unit = {}
+    onWriteOffExpired: () -> Unit = {},
+    onUpdateBatch: (Int, String, String?, Int, () -> Unit, (String) -> Unit) -> Unit = { _, _, _, _, _, _ -> }
 ) {
     var showWriteOffConfirm by remember { mutableStateOf(false) }
+    var editBatchTarget by remember { mutableStateOf<BatchDto?>(null) }
+    var batchExpiry by remember { mutableStateOf("") }
+    var batchMfg by remember { mutableStateOf("") }
+    var batchUnits by remember { mutableStateOf("") }
+    var batchError by remember { mutableStateOf<String?>(null) }
     val primaryColor = MainYellow
     val accentColor = SoftLightBlue
 
@@ -139,6 +164,80 @@ fun ProductDetailScreenContent(
                     TextButton(
                         enabled = !uiState.isWritingOff,
                         onClick = { showWriteOffConfirm = false }
+                    ) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
+        editBatchTarget?.let { targetBatch ->
+            AlertDialog(
+                onDismissRequest = { if (!uiState.isSavingBatch) editBatchTarget = null },
+                title = { Text("Edit batch", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        batchError?.let { err ->
+                            Text(
+                                text = err,
+                                color = Color(0xFFE5484D),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        BoldDatePickerField(
+                            label = "Expiry date",
+                            value = batchExpiry,
+                            onValueChange = { batchExpiry = it },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        BoldDatePickerField(
+                            label = "Mfg date (optional)",
+                            value = batchMfg,
+                            onValueChange = { batchMfg = it },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = batchUnits,
+                            onValueChange = { batchUnits = it.filter { ch -> ch.isDigit() } },
+                            label = { Text("Units") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !uiState.isSavingBatch,
+                        onClick = {
+                            val exp = batchExpiry.trim()
+                            val mfg = batchMfg.trim()
+                            val parsedUnits = batchUnits.toIntOrNull()
+                            when {
+                                exp.isEmpty() -> batchError = "Expiry date is required."
+                                mfg.isNotEmpty() && exp < mfg -> batchError = "Expiry date cannot be before manufacturing date."
+                                parsedUnits == null || parsedUnits < 0 -> batchError = "Units must be a whole number (0 or more)."
+                                else -> {
+                                    batchError = null
+                                    onUpdateBatch(
+                                        targetBatch.id,
+                                        exp,
+                                        mfg.takeIf { it.isNotEmpty() },
+                                        parsedUnits,
+                                        { editBatchTarget = null },
+                                        { err -> batchError = err }
+                                    )
+                                }
+                            }
+                        }
+                    ) {
+                        Text(if (uiState.isSavingBatch) "Saving..." else "Save", fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !uiState.isSavingBatch,
+                        onClick = { editBatchTarget = null }
                     ) {
                         Text("Cancel")
                     }
@@ -520,6 +619,111 @@ fun ProductDetailScreenContent(
                                         ) {
                                             Text("Remove expired stock", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                         }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 4b. Batches Card
+                        val sumBatchUnits = uiState.batches.sumOf { it.units }
+                        val undatedUnits = (uiState.totalUnits - sumBatchUnits).coerceAtLeast(0)
+                        if (uiState.batches.isNotEmpty() || undatedUnits > 0) {
+                            BoldCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                backgroundColor = CardWhite,
+                                borderColor = InkDark,
+                                borderWidth = 2.dp,
+                                shadowOffset = 3.dp,
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Batches",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            color = InkDark
+                                        )
+                                        Text(
+                                            text = "Total: ${uiState.totalUnits} units",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MutedInk
+                                        )
+                                    }
+                                    uiState.batches.forEach { b ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .background(CreamBackground, RoundedCornerShape(10.dp))
+                                                .border(1.dp, InkDark, RoundedCornerShape(10.dp))
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "${b.units} units",
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = InkDark
+                                                    )
+                                                    Text(
+                                                        text = "Exp: ${b.expiryDate ?: "—"}",
+                                                        fontSize = 12.sp,
+                                                        color = InkDark
+                                                    )
+                                                    ExpiryBadge(
+                                                        expiryStatus = b.expiryStatus,
+                                                        daysToExpiry = b.daysLeft
+                                                    )
+                                                }
+                                                if (!b.mfgDate.isNullOrBlank()) {
+                                                    Text(
+                                                        text = "Mfg: ${b.mfgDate}",
+                                                        fontSize = 11.sp,
+                                                        color = MutedInk
+                                                    )
+                                                }
+                                            }
+                                            TextButton(
+                                                onClick = {
+                                                    editBatchTarget = b
+                                                    batchExpiry = b.expiryDate ?: ""
+                                                    batchMfg = b.mfgDate ?: ""
+                                                    batchUnits = b.units.toString()
+                                                    batchError = null
+                                                },
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                            ) {
+                                                Text("Edit", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                    if (undatedUnits > 0) {
+                                        Text(
+                                            text = "No expiry date: $undatedUnits units",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MutedInk,
+                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                        )
                                     }
                                 }
                             }

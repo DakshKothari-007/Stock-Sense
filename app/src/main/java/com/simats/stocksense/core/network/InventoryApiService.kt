@@ -36,6 +36,11 @@ interface InventoryApiService {
         @Body request: WriteOffExpiredRequest
     ): Response<WriteOffExpiredResponse>
 
+    @POST("inventory/batch_update.php")
+    suspend fun updateBatch(
+        @Body request: BatchUpdateRequest
+    ): Response<BatchUpdateResponse>
+
     @GET("inventory/get_product_detail.php")
     suspend fun getProductDetail(
         @Query("id") id: Int? = null,

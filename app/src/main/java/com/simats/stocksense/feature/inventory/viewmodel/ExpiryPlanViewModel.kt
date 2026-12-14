@@ -138,14 +138,15 @@ class ExpiryPlanViewModel(
             repository.writeOffExpired(item.productId).fold(
                 onSuccess = { data ->
                     val unitsRemoved = data.unitsRemoved ?: item.units
-                    val lossWhole = (data.loss ?: item.lossAtCost).roundToInt()
+                    val lossWhole = (data.costValue ?: data.loss ?: item.lossAtCost).roundToInt()
                     _uiState.value = _uiState.value.copy(
                         isWritingOff = false,
                         expiredItems = _uiState.value.expiredItems.filterNot { it.productId == item.productId },
                         expiredLossTotal = _uiState.value.expiredLossTotal + lossWhole
                     )
                     DashboardRepository.markStale()
-                    onSuccess("$unitsRemoved units removed, loss Rs $lossWhole")
+                    loadPlans()
+                    onSuccess("$unitsRemoved expired units removed (₹$lossWhole)")
                 },
                 onFailure = { err ->
                     _uiState.value = _uiState.value.copy(isWritingOff = false)

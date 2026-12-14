@@ -3,6 +3,7 @@ package com.simats.stocksense.feature.inventory.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.simats.stocksense.core.util.NumberFormatUtil
+import com.simats.stocksense.data.model.BatchDto
 import com.simats.stocksense.data.model.InventoryProduct
 import com.simats.stocksense.data.model.PurchaseOrderDto
 import com.simats.stocksense.data.model.UpdateProductRequest
@@ -36,8 +37,11 @@ data class ProductDetailUiState(
     val isLoading: Boolean = true,
     val isOrdering: Boolean = false,
     val isWritingOff: Boolean = false,
+    val isSavingBatch: Boolean = false,
     val errorMessage: String? = null,
     val product: InventoryProduct = InventoryProduct(),
+    val batches: List<BatchDto> = emptyList(),
+    val totalUnits: Int = 0,
     val categoryName: String = "—",
     val description: String = "—",
     val minimumStockThreshold: Int = 0,
@@ -98,6 +102,38 @@ class ProductDetailViewModel(
                 onFailure = { err ->
                     _uiState.update { it.copy(isWritingOff = false) }
                     onError(err.message ?: "Failed to remove expired stock.")
+                }
+            )
+        }
+    }
+
+    fun updateBatch(
+        batchId: Int,
+        expiryDate: String,
+        mfgDate: String?,
+        units: Int,
+        onSuccess: (String) -> Unit = {},
+        onError: (String) -> Unit = {}
+    ) {
+        val pid = _uiState.value.product.id.toIntOrNull() ?: currentProductId
+        if (_uiState.value.isSavingBatch) return
+        _uiState.update { it.copy(isSavingBatch = true) }
+        viewModelScope.launch {
+            repository.updateBatch(
+                batchId = batchId,
+                expiryDate = expiryDate,
+                mfgDate = mfgDate,
+                units = units
+            ).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSavingBatch = false) }
+                    com.simats.stocksense.data.repository.DashboardRepository.markStale()
+                    if (pid != null) loadProduct(productId = pid)
+                    onSuccess("Batch updated")
+                },
+                onFailure = { err ->
+                    _uiState.update { it.copy(isSavingBatch = false) }
+                    onError(err.message ?: "Failed to update batch.")
                 }
             )
         }
@@ -270,6 +306,8 @@ class ProductDetailViewModel(
                         costPrice = formattedCostPrice,
                         rawPrice = rawPrice,
                         rawUnits = rawUnits,
+                        totalUnits = data.totalUnits ?: rawUnits,
+                        batchUnits = data.batchUnits,
                         description = data.description?.takeIf { it.isNotBlank() } ?: "—",
                         mfgDate = data.mfgDate,
                         expiryDate = data.expiryDate,
@@ -288,6 +326,8 @@ class ProductDetailViewModel(
                             isLoading = false,
                             errorMessage = null,
                             product = domainProduct,
+                            batches = data.batches.orEmpty(),
+                            totalUnits = data.totalUnits ?: rawUnits,
                             categoryName = domainProduct.category ?: "—",
                             description = domainProduct.description ?: "—",
                             minimumStockThreshold = threshold,

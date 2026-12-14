@@ -35,6 +35,8 @@ data class NetworkInventoryProduct(
     @SerializedName("raw_cost_price") val rawCostPrice: Double? = null,
     @SerializedName("units") val units: Any? = null,
     @SerializedName("raw_units") val rawUnits: Int? = null,
+    @SerializedName("total_units") val totalUnits: Int? = null,
+    @SerializedName("batch_units") val batchUnits: Int? = null,
     @SerializedName("min_stock_threshold") val minStockThreshold: Int? = null,
     @SerializedName("status") val status: String? = null,
     @SerializedName("statusColorHex") val statusColorHex: Long? = null,
@@ -159,6 +161,9 @@ data class ProductDetailData(
     @SerializedName("raw_cost_price") val rawCostPrice: Double? = null,
     @SerializedName("units") val units: Any? = null,
     @SerializedName("raw_units") val rawUnits: Int? = null,
+    @SerializedName("total_units") val totalUnits: Int? = null,
+    @SerializedName("batch_units") val batchUnits: Int? = null,
+    @SerializedName("batches") val batches: List<BatchDto>? = emptyList(),
     @SerializedName("min_stock_threshold") val minStockThreshold: Int? = null,
     @SerializedName("minimumStockThreshold") val minimumStockThreshold: Int? = null,
     @SerializedName("status") val status: String? = null,
@@ -253,6 +258,8 @@ data class ExpiryPlanItemDto(
     @SerializedName("product_id") val productId: Int = 0,
     @SerializedName("name") val name: String = "",
     @SerializedName("units") val units: Int = 0,
+    @SerializedName("total_units") val totalUnits: Int? = null,
+    @SerializedName("batch_units") val batchUnits: Int? = null,
     @SerializedName("days_left") val daysLeft: Int = 0,
     @SerializedName("expiry_status") val expiryStatus: String? = null,
     @SerializedName("at_risk_units") val atRiskUnits: Int = 0,
@@ -302,6 +309,36 @@ data class WriteOffExpiredData(
     @SerializedName("product_id") val productId: Int? = null,
     @SerializedName("units_removed") val unitsRemoved: Int? = 0,
     @SerializedName("loss") val loss: Double? = 0.0,
+    @SerializedName("cost_value") val costValue: Double? = null,
+    @SerializedName("batches_removed") val batchesRemoved: Int? = null,
     @SerializedName("new_status") val newStatus: String? = null
+)
+
+data class BatchDto(
+    @SerializedName("id") val id: Int = 0,
+    @SerializedName("units") val units: Int = 0,
+    @SerializedName("mfg_date") val mfgDate: String? = null,
+    @SerializedName("expiry_date") val expiryDate: String? = null,
+    @SerializedName("expiry_status") val expiryStatus: String? = null,
+    @SerializedName("days_left") val daysLeft: Int? = null
+)
+
+data class BatchUpdateRequest(
+    @SerializedName("batch_id") val batchId: Int,
+    @SerializedName("expiry_date") val expiryDate: String? = null,
+    @SerializedName("mfg_date") val mfgDate: String? = null,
+    @SerializedName("units") val units: Int? = null
+)
+
+data class BatchUpdateResponse(
+    @SerializedName("status") val status: Boolean? = false,
+    @SerializedName("message") val message: String? = "",
+    @SerializedName("data") val data: BatchUpdateData? = null
+)
+
+data class BatchUpdateData(
+    @SerializedName("merged") val merged: Boolean? = false,
+    @SerializedName("total_units") val totalUnits: Int? = null,
+    @SerializedName("batch") val batch: BatchDto? = null
 )
 

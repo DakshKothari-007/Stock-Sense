@@ -384,12 +384,18 @@ fun OrderDetailScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             BoldDatePickerField(
-                                label = "Expiry date (opt)",
+                                label = "Expiry date of this batch (optional)",
                                 value = cur.second,
                                 onValueChange = { itemDates[pid] = cur.first to it },
                                 modifier = Modifier.weight(1f)
                             )
                         }
+                        Text(
+                            text = "Adds a new batch. Leave empty if this stock has no expiry date.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MutedInk,
+                            fontSize = 11.sp
+                        )
                     }
                 }
 

@@ -298,7 +298,7 @@ fun ExpiryPlanScreen(
                                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE5484D)),
                                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                                             ) {
-                                                Text("Remove expired stock", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                                Text("Remove ${ex.units} expired units", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                             }
                                         }
                                     }
@@ -427,7 +427,7 @@ fun ExpiryPlanScreen(
             onDismissRequest = { if (!state.isWritingOff) writeOffTarget = null },
             title = { Text("Remove expired stock?", fontWeight = FontWeight.Bold) },
             text = {
-                Text("Remove ${target.units} units of ${target.name}? Loss at cost: Rs ${target.lossAtCost.roundToInt()}. This cannot be undone.")
+                Text("Remove ${target.units} expired units (₹${target.lossAtCost.roundToInt()})? Fresh stock stays.")
             },
             confirmButton = {
                 TextButton(
@@ -615,8 +615,15 @@ private fun ExpiryPlanProductCard(
                             )
                         }
                     }
+                    val batchUnitsVal = item.batchUnits ?: item.units
+                    val totalUnitsVal = item.totalUnits ?: item.units
+                    val expDateLabel = remember(item.daysLeft) {
+                        val cal = java.util.Calendar.getInstance()
+                        cal.add(java.util.Calendar.DAY_OF_YEAR, item.daysLeft)
+                        java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(cal.time)
+                    }
                     Text(
-                        text = "${item.units} units · At risk: ${item.atRiskUnits} · Value: ${wholeRs(item.valueAtRisk)}",
+                        text = "$batchUnitsVal units expire $expDateLabel ($totalUnitsVal in stock) · At risk: ${item.atRiskUnits} · Value: ${wholeRs(item.valueAtRisk)}",
                         fontSize = 11.sp,
                         color = MutedInk
                     )

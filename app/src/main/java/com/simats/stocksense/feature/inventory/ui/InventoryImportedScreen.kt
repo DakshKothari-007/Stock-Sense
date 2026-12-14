@@ -270,7 +270,7 @@ fun InventoryImportedScreen(
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "$dataRowsImported imported. Skipped invalid rows were not added to inventory.",
+                                    text = "$dataRowsImported imported. Skipped invalid rows were not added to inventory. In ADD mode, a date adds a new batch.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = OnPastelMuted,
                                     fontSize = 11.sp

@@ -574,6 +574,25 @@ fun InventoryContent(
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
+                                                if (item.batchUnits != null && item.totalUnits != null && item.batchUnits < item.totalUnits && !item.expiryDate.isNullOrBlank()) {
+                                                    val shortExp = remember(item.expiryDate) {
+                                                        try {
+                                                            val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ENGLISH)
+                                                            val fmt = java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH)
+                                                            parser.parse(item.expiryDate)?.let { fmt.format(it) } ?: item.expiryDate
+                                                        } catch (_: Exception) {
+                                                            item.expiryDate
+                                                        }
+                                                    }
+                                                    Text(
+                                                        text = "${item.batchUnits} of ${item.totalUnits} units expire $shortExp",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MutedInk,
+                                                        fontSize = 11.sp,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
                                                 if (item.expiryStatus == "expired") {
                                                     BoldStatusChip(
                                                         status = "EXPIRED",

@@ -226,6 +226,37 @@ class InventoryRepository(
         }
     }
 
+    suspend fun updateBatch(
+        batchId: Int,
+        expiryDate: String?,
+        mfgDate: String?,
+        units: Int?
+    ): Result<BatchUpdateData> = withContext(Dispatchers.IO) {
+        try {
+            val response = apiService.updateBatch(
+                BatchUpdateRequest(
+                    batchId = batchId,
+                    expiryDate = expiryDate,
+                    mfgDate = mfgDate,
+                    units = units
+                )
+            )
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body != null && body.status == true && body.data != null) {
+                    Result.success(body.data)
+                } else {
+                    Result.failure(Exception(body?.message ?: "Failed to update batch."))
+                }
+            } else {
+                val errorMsg = extractErrorMessage(response.errorBody()?.string(), response.code())
+                Result.failure(Exception(errorMsg))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     private fun extractErrorMessage(errorBody: String?, fallbackCode: Int): String {
         if (errorBody.isNullOrBlank()) return "Server returned error code $fallbackCode"
         return try {

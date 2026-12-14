@@ -593,12 +593,18 @@ fun EditProductScreenContent(
                                 modifier = Modifier.weight(1f)
                             )
                             BoldDatePickerField(
-                                label = "Expiry date (optional)",
+                                label = "Nearest batch expiry",
                                 value = uiState.expiryDate,
                                 onValueChange = onExpiryDateChange,
                                 modifier = Modifier.weight(1f)
                             )
                         }
+                        Text(
+                            text = "If you add units, these dates apply to the added units. If units stay the same, they correct the nearest batch.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MutedInk,
+                            fontSize = 11.sp
+                        )
 
                         // 6. Note Banner Card
                         BoldCard(

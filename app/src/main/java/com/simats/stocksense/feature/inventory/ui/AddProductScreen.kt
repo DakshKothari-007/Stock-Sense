@@ -550,6 +550,12 @@ fun AddProductScreenContent(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                    Text(
+                        text = "Dates apply to the opening stock (one batch).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MutedInk,
+                        fontSize = 11.sp
+                    )
 
                     // 6. Info Banner Card
                     BoldCard(
