@@ -574,7 +574,11 @@ private fun AddProductRowCard(
                                 border = BorderStroke(1.dp, InkDark)
                             ) {
                                 Text(
-                                    text = "${activeOffer.pct}% off",
+                                    text = if (activeOffer.appliesToUnits != null) {
+                                        "${activeOffer.pct}% off on first ${activeOffer.appliesToUnits} units"
+                                    } else {
+                                        "${activeOffer.pct}% off"
+                                    },
                                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,

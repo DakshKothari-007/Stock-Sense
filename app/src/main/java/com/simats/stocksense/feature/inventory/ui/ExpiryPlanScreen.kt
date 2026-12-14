@@ -365,8 +365,9 @@ fun ExpiryPlanScreen(
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
+                                            val offerUnitsSuffix = (ao.appliesToUnits ?: ao.units)?.let { " on $it units" }.orEmpty()
                                             Text(
-                                                text = "${wholeRs(ao.offerPrice)} (${ao.pct}% off)",
+                                                text = "${wholeRs(ao.offerPrice)} (${ao.pct}% off$offerUnitsSuffix)",
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Bold
                                             )
@@ -468,7 +469,11 @@ fun ExpiryPlanScreen(
             onDismissRequest = { if (!state.isOfferActionRunning) startOfferTarget = null },
             title = { Text("Start offer plan?", fontWeight = FontWeight.Bold) },
             text = {
-                Text("Start $planType plan for ${targetItem.name}? Prices drop from ${wholeRs(target.fromPrice)} to ${wholeRs(target.toPrice)} (about ${target.effectivePct}% off) over $days ${if (days == 1) "day" else "days"}. Billing will apply the offer automatically.")
+                val batchUnits = targetItem.batchUnits ?: targetItem.units
+                val expCal = java.util.Calendar.getInstance()
+                expCal.add(java.util.Calendar.DAY_OF_YEAR, targetItem.daysLeft)
+                val expLabel = java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(expCal.time)
+                Text("This offer applies only to the $batchUnits units expiring $expLabel. Other stock stays at the normal price. Billing applies it automatically.")
             },
             confirmButton = {
                 TextButton(
@@ -638,8 +643,18 @@ private fun ExpiryPlanProductCard(
                                 .border(1.dp, InkDark, RoundedCornerShape(6.dp))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
+                            val runUnits = item.activeOffer.appliesToUnits ?: item.batchUnits ?: item.units
+                            val expText = item.activeOffer.batchExpiryDate?.let { raw ->
+                                try {
+                                    val p = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ENGLISH)
+                                    val f = java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH)
+                                    p.parse(raw)?.let { " (exp ${f.format(it)})" }.orEmpty()
+                                } catch (_: Exception) {
+                                    ""
+                                }
+                            }.orEmpty()
                             Text(
-                                text = "Running · ${item.activeOffer.pct}% off today · ${wholeRs(item.activeOffer.offerPrice)}",
+                                text = "Running · ${item.activeOffer.pct}% off today · $runUnits units$expText",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color(0xFF0B1230),

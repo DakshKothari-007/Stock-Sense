@@ -52,10 +52,14 @@ data class EndBundleOfferResponse(
 
 data class ActiveOfferDto(
     @SerializedName("offer_id") val offerId: Int = 0,
+    @SerializedName("batch_id") val batchId: Int? = null,
     @SerializedName("product_id") val productId: Int? = null,
     @SerializedName("name") val name: String? = null,
     @SerializedName("sku") val sku: String? = null,
     @SerializedName("units") val units: Int? = null,
+    @SerializedName("applies_to_units") val appliesToUnits: Int? = null,
+    @SerializedName("batch_units") val batchUnits: Int? = null,
+    @SerializedName("batch_expiry_date") val batchExpiryDate: String? = null,
     @SerializedName("expiry_date") val expiryDate: String? = null,
     @SerializedName("plan_type") val planType: String = "balanced",
     @SerializedName("pct") val pct: Int = 0,

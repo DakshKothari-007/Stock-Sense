@@ -589,8 +589,9 @@ fun ProductDetailScreenContent(
                                                 color = Color(0xFFA7F3D0),
                                                 border = BorderStroke(1.dp, InkDark)
                                             ) {
+                                                val unitsSuffix = ao.appliesToUnits?.let { " · $it units" }.orEmpty()
                                                 Text(
-                                                    text = "Offer ${ao.pct}%",
+                                                    text = "Offer ${ao.pct}%$unitsSuffix",
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                                     fontSize = 10.sp,
                                                     fontWeight = FontWeight.Bold,

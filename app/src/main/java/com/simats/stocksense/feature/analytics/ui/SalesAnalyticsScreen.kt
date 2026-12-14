@@ -75,7 +75,8 @@ fun SalesAnalyticsScreen(
                 unitPrice = itemDto.unitPrice ?: 0.0,
                 lineTotal = itemDto.lineTotal ?: ((itemDto.quantity ?: 1) * (itemDto.unitPrice ?: 0.0)),
                 originalPrice = itemDto.originalPrice,
-                offerDiscountPct = itemDto.offerDiscountPct
+                offerDiscountPct = itemDto.offerDiscountPct,
+                productId = itemDto.productId
             )
         }
         val gstin = sessionManager.getGstin() ?: sessionManager.getStoreProfile().gstin
@@ -87,7 +88,7 @@ fun SalesAnalyticsScreen(
             totalAmount = b.totalAmount ?: 0.0,
             bundleDiscount = b.bundleDiscount ?: 0.0,
             totalQuantity = b.totalQuantity ?: receiptItems.sumOf { it.quantity },
-            totalItems = b.itemCount ?: receiptItems.size,
+            totalItems = receiptItems.distinctBy { it.productId ?: it.name }.size,
             gstin = gstin
         )
         BillReceiptScreen(

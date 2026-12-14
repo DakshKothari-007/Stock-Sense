@@ -11,7 +11,7 @@ data class BillReceiptData(
     val totalAmount: Double,
     val bundleDiscount: Double = 0.0,
     val totalQuantity: Int,
-    val totalItems: Int = items.size,
+    val totalItems: Int = items.distinctBy { it.productId ?: it.name }.size,
     val thankYouMessage: String = "Thank you for shopping!",
     val gstin: String? = null,
     val location: String? = null,
@@ -25,7 +25,8 @@ data class BillReceiptItem(
     val unitPrice: Double,
     val lineTotal: Double,
     val originalPrice: Double? = null,
-    val offerDiscountPct: Double? = null
+    val offerDiscountPct: Double? = null,
+    val productId: Int? = null
 )
 
 sealed class PhoneNumberValidationResult {

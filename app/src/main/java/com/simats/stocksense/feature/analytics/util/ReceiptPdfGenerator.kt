@@ -345,7 +345,8 @@ object ReceiptPdfGenerator {
         currentY += 11f
 
         // Items & Qty + Sub total & Bundle discount
-        canvas.drawText("Items: ${bill.items.size}", leftMargin, currentY, metaPaint)
+        val distinctCount = bill.items.distinctBy { it.productId ?: it.name }.size
+        canvas.drawText("Items: $distinctCount", leftMargin, currentY, metaPaint)
         canvas.drawText("Qty: $totalQty", colAmountX, currentY, bodyRight)
         currentY += 12f
 

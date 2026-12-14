@@ -145,10 +145,14 @@ object ReceiptFormatter {
         sb.appendLine("--------------------------------")
         bill.items.forEach { item ->
             sb.appendLine(item.name)
-            sb.appendLine("  ${item.quantity} x ${formatPlainAmount(item.unitPrice)}   ${formatPlainAmount(item.lineTotal)}")
+            val offerSuffix = if (item.offerDiscountPct != null && item.originalPrice != null) {
+                " (was ₹${Math.round(item.originalPrice)}, ${item.offerDiscountPct.toInt()}% off)"
+            } else ""
+            sb.appendLine("  ${item.quantity} x ${formatPlainAmount(item.unitPrice)}$offerSuffix   ${formatPlainAmount(item.lineTotal)}")
         }
         sb.appendLine("--------------------------------")
-        sb.appendLine("Items: ${bill.items.size}   Qty: $totalQty")
+        val distinctCount = bill.items.distinctBy { it.productId ?: it.name }.size
+        sb.appendLine("Items: $distinctCount   Qty: $totalQty")
         sb.appendLine("Sub total: ${formatPlainAmount(subtotal)}")
         if (bill.bundleDiscount > 0.0) {
             sb.appendLine("Bundle discount: -${formatPlainAmount(bill.bundleDiscount)}")

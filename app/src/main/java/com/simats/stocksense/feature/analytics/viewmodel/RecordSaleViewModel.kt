@@ -9,6 +9,7 @@ import com.simats.stocksense.data.model.CreateSaleItemRequest
 import com.simats.stocksense.data.model.CreateSaleRequest
 import com.simats.stocksense.data.model.NetworkInventoryProduct
 import com.simats.stocksense.data.model.PreviewOffersRequest
+import com.simats.stocksense.data.model.PriceBreakdownEntryDto
 import com.simats.stocksense.data.model.SaleBillItemDto
 import com.simats.stocksense.data.repository.InventoryRepository
 import com.simats.stocksense.data.repository.SalesRepository
@@ -29,13 +30,16 @@ data class BillItem(
     val unitPrice: Double,
     val originalPrice: Double? = null,
     val offerDiscountPct: Double? = null,
+    val appliesToUnits: Int? = null,
+    val priceBreakdown: List<PriceBreakdownEntryDto> = emptyList(),
+    val previewLineTotal: Double? = null,
     val availableStock: Int,
     val quantity: Int = 1,
     val expiryDate: String? = null,
     val daysToExpiry: Int? = null,
     val expiryStatus: String? = null
 ) {
-    val lineTotal: Double get() = quantity * unitPrice
+    val lineTotal: Double get() = previewLineTotal ?: (quantity * unitPrice)
 }
 
 data class BarcodeScanBanner(
@@ -383,8 +387,19 @@ class RecordSaleViewModel(
             )
             result.fold(
                 onSuccess = { data ->
-                    _uiState.update {
-                        it.copy(
+                    val previewByPid = data.items.orEmpty().associateBy { it.productId }
+                    _uiState.update { state ->
+                        val updatedItems = state.items.map { ci ->
+                            val matched = previewByPid[ci.productId]
+                            if (matched != null) {
+                                ci.copy(
+                                    priceBreakdown = matched.priceBreakdown.orEmpty(),
+                                    previewLineTotal = matched.lineTotal
+                                )
+                            } else ci
+                        }
+                        state.copy(
+                            items = updatedItems,
                             appliedOffers = data.appliedOffers.orEmpty(),
                             bundleDiscount = data.bundleDiscount ?: 0.0,
                             previewSubtotal = data.subtotal,

@@ -351,7 +351,12 @@ fun BillReceiptScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Items: ${bill.items.size}", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = PaperMuted)
+                                Text(
+                                    text = "Items: ${bill.items.distinctBy { it.productId ?: it.name }.size}",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    color = PaperMuted
+                                )
                                 Text(
                                     text = "Qty: ${bill.items.sumOf { it.quantity }}",
                                     fontFamily = FontFamily.Monospace,

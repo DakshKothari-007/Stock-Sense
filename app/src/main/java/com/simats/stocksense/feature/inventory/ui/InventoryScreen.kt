@@ -629,8 +629,9 @@ fun InventoryContent(
                                                             color = Color(0xFFA7F3D0),
                                                             border = BorderStroke(1.dp, InkDark)
                                                         ) {
+                                                            val unitsSuffix = item.activeOffer.appliesToUnits?.let { " · $it units" }.orEmpty()
                                                             Text(
-                                                                text = "Offer ${item.activeOffer.pct}%",
+                                                                text = "Offer ${item.activeOffer.pct}%$unitsSuffix",
                                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                                                 fontSize = 10.sp,
                                                                 fontWeight = FontWeight.Bold,

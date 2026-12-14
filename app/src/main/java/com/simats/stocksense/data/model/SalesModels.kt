@@ -150,11 +150,29 @@ data class PreviewOffersRequest(
     @SerializedName("removed_offer_ids") val removedOfferIds: List<Int>? = null
 )
 
+data class PriceBreakdownEntryDto(
+    @SerializedName("qty") val qty: Int = 0,
+    @SerializedName("unit_price") val unitPrice: Double = 0.0,
+    @SerializedName("original_price") val originalPrice: Double? = null,
+    @SerializedName("offer_discount_pct") val offerDiscountPct: Double? = null
+)
+
+data class PreviewOfferItemDto(
+    @SerializedName("product_id") val productId: Int = 0,
+    @SerializedName("quantity") val quantity: Int = 0,
+    @SerializedName("unit_price") val unitPrice: Double = 0.0,
+    @SerializedName("original_price") val originalPrice: Double? = null,
+    @SerializedName("offer_discount_pct") val offerDiscountPct: Double? = null,
+    @SerializedName("line_total") val lineTotal: Double? = null,
+    @SerializedName("price_breakdown") val priceBreakdown: List<PriceBreakdownEntryDto>? = emptyList()
+)
+
 data class PreviewOffersData(
     @SerializedName("subtotal") val subtotal: Double? = 0.0,
     @SerializedName("bundle_discount") val bundleDiscount: Double? = 0.0,
     @SerializedName("total_amount") val totalAmount: Double? = 0.0,
-    @SerializedName("applied_offers") val appliedOffers: List<AppliedBundleOfferDto>? = emptyList()
+    @SerializedName("applied_offers") val appliedOffers: List<AppliedBundleOfferDto>? = emptyList(),
+    @SerializedName("items") val items: List<PreviewOfferItemDto>? = emptyList()
 )
 
 data class PreviewOffersResponse(

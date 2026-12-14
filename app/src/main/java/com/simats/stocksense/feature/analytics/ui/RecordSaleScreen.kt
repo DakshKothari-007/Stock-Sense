@@ -481,10 +481,17 @@ fun RecordSaleScreen(
                         }
 
                         val offerSavings = uiState.items.sumOf { item ->
-                            val orig = item.originalPrice
-                            if (orig != null && orig > item.unitPrice && item.offerDiscountPct != null && item.offerDiscountPct > 0.0) {
-                                (orig - item.unitPrice) * item.quantity
-                            } else 0.0
+                            if (item.priceBreakdown.isNotEmpty()) {
+                                item.priceBreakdown.sumOf { b ->
+                                    val orig = b.originalPrice
+                                    if (orig != null && orig > b.unitPrice) (orig - b.unitPrice) * b.qty else 0.0
+                                }
+                            } else {
+                                val orig = item.originalPrice
+                                if (orig != null && orig > item.unitPrice && item.offerDiscountPct != null && item.offerDiscountPct > 0.0) {
+                                    (orig - item.unitPrice) * item.quantity
+                                } else 0.0
+                            }
                         }
                         if (offerSavings > 0.0) {
                             Row(
@@ -624,7 +631,8 @@ fun RecordSaleScreen(
                         unitPrice = itemDto.unitPrice ?: 0.0,
                         lineTotal = itemDto.lineTotal ?: ((itemDto.quantity ?: 1) * (itemDto.unitPrice ?: 0.0)),
                         originalPrice = itemDto.originalPrice,
-                        offerDiscountPct = itemDto.offerDiscountPct
+                        offerDiscountPct = itemDto.offerDiscountPct,
+                        productId = itemDto.productId
                     )
                 }
                 val gstin = NetworkClient.getSessionManager()?.getGstin()
@@ -808,6 +816,24 @@ private fun BillItemCard(
                         daysToExpiry = item.daysToExpiry,
                         modifier = Modifier.padding(top = 4.dp)
                     )
+                    if (item.priceBreakdown.size > 1) {
+                        val breakdownText = item.priceBreakdown.joinToString(" · ") { b ->
+                            val p = NumberFormatUtil.formatIndianRupees(b.unitPrice)
+                            if (b.offerDiscountPct != null) {
+                                "${b.qty} × $p (${b.offerDiscountPct.toInt()}% off)"
+                            } else {
+                                "${b.qty} × $p"
+                            }
+                        }
+                        Text(
+                            text = breakdownText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MutedInk,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
                 }
             }
 
