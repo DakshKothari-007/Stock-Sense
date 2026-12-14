@@ -574,6 +574,22 @@ fun InventoryContent(
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
+                                                val expiredUnitsCount = item.expiredUnits ?: 0
+                                                if (expiredUnitsCount > 0) {
+                                                    val usableUnitsCount = item.usableUnits ?: item.rawUnits
+                                                    Text(
+                                                        text = if (usableUnitsCount <= 0) {
+                                                            "All ${item.rawUnits} units expired"
+                                                        } else {
+                                                            "$usableUnitsCount usable · $expiredUnitsCount expired"
+                                                        },
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MutedInk,
+                                                        fontSize = 11.sp,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
                                                 if (item.batchUnits != null && item.totalUnits != null && item.batchUnits < item.totalUnits && !item.expiryDate.isNullOrBlank()) {
                                                     val shortExp = remember(item.expiryDate) {
                                                         try {

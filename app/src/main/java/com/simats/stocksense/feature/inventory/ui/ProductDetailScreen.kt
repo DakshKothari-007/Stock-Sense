@@ -485,6 +485,21 @@ fun ProductDetailScreenContent(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 20.sp
                                     )
+                                    val expiredUnitsCount = uiState.product.expiredUnits ?: 0
+                                    if (expiredUnitsCount > 0) {
+                                        val usableUnitsCount = uiState.product.usableUnits ?: uiState.product.rawUnits
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = "$usableUnitsCount usable · $expiredUnitsCount expired",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = OnPastelMuted,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 2,
+                                            lineHeight = 14.sp,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = "Minimum: ${uiState.minimumStockThreshold} units",

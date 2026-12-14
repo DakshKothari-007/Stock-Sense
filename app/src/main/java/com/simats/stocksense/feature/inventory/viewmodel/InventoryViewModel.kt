@@ -389,6 +389,8 @@ class InventoryViewModel(
             rawPrice = rawPrice,
             rawUnits = rawUnits,
             totalUnits = item.totalUnits,
+            usableUnits = item.usableUnits,
+            expiredUnits = item.expiredUnits,
             batchUnits = item.batchUnits,
             description = item.description,
             mfgDate = item.mfgDate,

@@ -19,6 +19,8 @@ data class InventoryProduct(
     val rawPrice: Double = 0.0,
     val rawUnits: Int = 0,
     val totalUnits: Int? = null,
+    val usableUnits: Int? = null,
+    val expiredUnits: Int? = null,
     val batchUnits: Int? = null,
     val description: String? = null,
     val mfgDate: String? = null,

@@ -240,6 +240,7 @@ class ProductDetailViewModel(
                         ?: salesPoints.lastOrNull { it.date.isNotBlank() }?.date
                     val lastUpdatedDateText = NumberFormatUtil.formatProductDetailLastUpdated(rawUpdatedStr)
 
+                    val usableUnits = data.usableUnits ?: rawUnits
                     val hasSalesIn7Days = has7DaySales && total7DayUnits > 0
                     val isCoverOverYear = coverDays != null && coverDays > 365.0
 
@@ -247,7 +248,7 @@ class ProductDetailViewModel(
                         !hasSalesIn7Days || isCoverOverYear || coverDays == null -> {
                             "—" to "No recent sales"
                         }
-                        rawUnits <= 0 -> {
+                        usableUnits <= 0 -> {
                             "0 days (out of stock)" to "Stock cover pace"
                         }
                         coverDays <= 0.0 -> {
@@ -269,11 +270,11 @@ class ProductDetailViewModel(
                         calculatedColorHex = data.statusColorHex ?: 0xFFFF9F5A
                     } else {
                         when {
-                            rawUnits <= 0 -> {
+                            usableUnits <= 0 -> {
                                 calculatedStatus = "Out of stock"
                                 calculatedColorHex = 0xFFFF6B6B
                             }
-                            rawUnits <= threshold && threshold > 0 -> {
+                            usableUnits <= threshold && threshold > 0 -> {
                                 calculatedStatus = "Low stock · Minimum $threshold"
                                 calculatedColorHex = 0xFFFF9F5A
                             }
@@ -307,6 +308,8 @@ class ProductDetailViewModel(
                         rawPrice = rawPrice,
                         rawUnits = rawUnits,
                         totalUnits = data.totalUnits ?: rawUnits,
+                        usableUnits = data.usableUnits,
+                        expiredUnits = data.expiredUnits,
                         batchUnits = data.batchUnits,
                         description = data.description?.takeIf { it.isNotBlank() } ?: "—",
                         mfgDate = data.mfgDate,
