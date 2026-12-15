@@ -38,6 +38,7 @@ data class NetworkInventoryProduct(
     @SerializedName("total_units") val totalUnits: Int? = null,
     @SerializedName("usable_units") val usableUnits: Int? = null,
     @SerializedName("expired_units") val expiredUnits: Int? = null,
+    @SerializedName("undated_units") val undatedUnits: Int? = null,
     @SerializedName("batch_units") val batchUnits: Int? = null,
     @SerializedName("min_stock_threshold") val minStockThreshold: Int? = null,
     @SerializedName("status") val status: String? = null,
@@ -166,6 +167,7 @@ data class ProductDetailData(
     @SerializedName("total_units") val totalUnits: Int? = null,
     @SerializedName("usable_units") val usableUnits: Int? = null,
     @SerializedName("expired_units") val expiredUnits: Int? = null,
+    @SerializedName("undated_units") val undatedUnits: Int? = null,
     @SerializedName("batch_units") val batchUnits: Int? = null,
     @SerializedName("batches") val batches: List<BatchDto>? = emptyList(),
     @SerializedName("min_stock_threshold") val minStockThreshold: Int? = null,
@@ -344,5 +346,28 @@ data class BatchUpdateData(
     @SerializedName("merged") val merged: Boolean? = false,
     @SerializedName("total_units") val totalUnits: Int? = null,
     @SerializedName("batch") val batch: BatchDto? = null
+)
+
+data class BatchAssignDateRequest(
+    @SerializedName("product_id") val productId: Int,
+    @SerializedName("expiry_date") val expiryDate: String,
+    @SerializedName("mfg_date") val mfgDate: String? = null,
+    @SerializedName("units") val units: Int? = null
+)
+
+data class BatchAssignDateResponse(
+    @SerializedName("status") val status: Boolean? = false,
+    @SerializedName("message") val message: String? = "",
+    @SerializedName("data") val data: BatchAssignDateData? = null
+)
+
+data class BatchAssignDateData(
+    @SerializedName("product_id") val productId: Int? = null,
+    @SerializedName("assigned_units") val assignedUnits: Int? = null,
+    @SerializedName("total_units") val totalUnits: Int? = null,
+    @SerializedName("usable_units") val usableUnits: Int? = null,
+    @SerializedName("expired_units") val expiredUnits: Int? = null,
+    @SerializedName("undated_units") val undatedUnits: Int? = null,
+    @SerializedName("batches") val batches: List<BatchDto>? = emptyList()
 )
 

@@ -42,6 +42,7 @@ data class ProductDetailUiState(
     val product: InventoryProduct = InventoryProduct(),
     val batches: List<BatchDto> = emptyList(),
     val totalUnits: Int = 0,
+    val undatedUnits: Int? = null,
     val categoryName: String = "—",
     val description: String = "—",
     val minimumStockThreshold: Int = 0,
@@ -134,6 +135,37 @@ class ProductDetailViewModel(
                 onFailure = { err ->
                     _uiState.update { it.copy(isSavingBatch = false) }
                     onError(err.message ?: "Failed to update batch.")
+                }
+            )
+        }
+    }
+
+    fun assignBatchDate(
+        expiryDate: String,
+        mfgDate: String?,
+        units: Int?,
+        onSuccess: (String) -> Unit = {},
+        onError: (String) -> Unit = {}
+    ) {
+        val pid = _uiState.value.product.id.toIntOrNull() ?: currentProductId ?: return
+        if (_uiState.value.isSavingBatch) return
+        _uiState.update { it.copy(isSavingBatch = true) }
+        viewModelScope.launch {
+            repository.assignBatchDate(
+                productId = pid,
+                expiryDate = expiryDate,
+                mfgDate = mfgDate,
+                units = units
+            ).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSavingBatch = false) }
+                    com.simats.stocksense.data.repository.DashboardRepository.markStale()
+                    loadProduct(productId = pid)
+                    onSuccess("Expiry date assigned")
+                },
+                onFailure = { err ->
+                    _uiState.update { it.copy(isSavingBatch = false) }
+                    onError(err.message ?: "Failed to assign expiry date.")
                 }
             )
         }
@@ -331,6 +363,7 @@ class ProductDetailViewModel(
                             product = domainProduct,
                             batches = data.batches.orEmpty(),
                             totalUnits = data.totalUnits ?: rawUnits,
+                            undatedUnits = data.undatedUnits,
                             categoryName = domainProduct.category ?: "—",
                             description = domainProduct.description ?: "—",
                             minimumStockThreshold = threshold,

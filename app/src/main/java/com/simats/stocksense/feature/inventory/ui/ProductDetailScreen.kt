@@ -113,6 +113,21 @@ fun ProductDetailScreen(
                     onErr(msg)
                 }
             )
+        },
+        onAssignBatchDate = { expiryDate, mfgDate, units, onDone, onErr ->
+            viewModel.assignBatchDate(
+                expiryDate = expiryDate,
+                mfgDate = mfgDate,
+                units = units,
+                onSuccess = { msg ->
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    onDone()
+                },
+                onError = { msg ->
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    onErr(msg)
+                }
+            )
         }
     )
 }
@@ -126,7 +141,8 @@ fun ProductDetailScreenContent(
     onReorderClick: () -> Unit = {},
     onSalesAnalyticsClick: () -> Unit = {},
     onWriteOffExpired: () -> Unit = {},
-    onUpdateBatch: (Int, String, String?, Int, () -> Unit, (String) -> Unit) -> Unit = { _, _, _, _, _, _ -> }
+    onUpdateBatch: (Int, String, String?, Int, () -> Unit, (String) -> Unit) -> Unit = { _, _, _, _, _, _ -> },
+    onAssignBatchDate: (String, String?, Int?, () -> Unit, (String) -> Unit) -> Unit = { _, _, _, _, _ -> }
 ) {
     var showWriteOffConfirm by remember { mutableStateOf(false) }
     var editBatchTarget by remember { mutableStateOf<BatchDto?>(null) }
@@ -134,6 +150,11 @@ fun ProductDetailScreenContent(
     var batchMfg by remember { mutableStateOf("") }
     var batchUnits by remember { mutableStateOf("") }
     var batchError by remember { mutableStateOf<String?>(null) }
+    var showAssignDateDialog by remember { mutableStateOf(false) }
+    var assignExpiry by remember { mutableStateOf("") }
+    var assignMfg by remember { mutableStateOf("") }
+    var assignUnits by remember { mutableStateOf("") }
+    var assignError by remember { mutableStateOf<String?>(null) }
     val primaryColor = MainYellow
     val accentColor = SoftLightBlue
 
@@ -238,6 +259,96 @@ fun ProductDetailScreenContent(
                     TextButton(
                         enabled = !uiState.isSavingBatch,
                         onClick = { editBatchTarget = null }
+                    ) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
+        if (showAssignDateDialog) {
+            val sumBatchUnitsDialog = uiState.batches.sumOf { it.units }
+            val maxUndated = uiState.undatedUnits ?: (uiState.totalUnits - sumBatchUnitsDialog).coerceAtLeast(0)
+            val todayYmd = remember {
+                java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
+                    timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+                }.format(java.util.Date())
+            }
+            val isPastDate = assignExpiry.isNotBlank() && assignExpiry < todayYmd
+            AlertDialog(
+                onDismissRequest = { if (!uiState.isSavingBatch) showAssignDateDialog = false },
+                title = { Text("Set expiry date", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        assignError?.let { err ->
+                            Text(
+                                text = err,
+                                color = Color(0xFFE5484D),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        if (isPastDate) {
+                            Text(
+                                text = "This date is in the past. These units will count as expired.",
+                                color = Color(0xFFD97706),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        BoldDatePickerField(
+                            label = "Expiry date",
+                            value = assignExpiry,
+                            onValueChange = { assignExpiry = it },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        BoldDatePickerField(
+                            label = "Mfg date (optional)",
+                            value = assignMfg,
+                            onValueChange = { assignMfg = it },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = assignUnits,
+                            onValueChange = { assignUnits = it.filter { ch -> ch.isDigit() } },
+                            label = { Text("Units (max $maxUndated)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !uiState.isSavingBatch,
+                        onClick = {
+                            val exp = assignExpiry.trim()
+                            val mfg = assignMfg.trim()
+                            val parsedUnits = assignUnits.toIntOrNull()
+                            when {
+                                exp.isEmpty() -> assignError = "Expiry date is required."
+                                mfg.isNotEmpty() && exp < mfg -> assignError = "Expiry date cannot be before manufacturing date."
+                                parsedUnits == null || parsedUnits < 1 || parsedUnits > maxUndated ->
+                                    assignError = "Units must be a whole number between 1 and $maxUndated."
+                                else -> {
+                                    assignError = null
+                                    onAssignBatchDate(
+                                        exp,
+                                        mfg.takeIf { it.isNotEmpty() },
+                                        parsedUnits,
+                                        { showAssignDateDialog = false },
+                                        { err -> assignError = err }
+                                    )
+                                }
+                            }
+                        }
+                    ) {
+                        Text(if (uiState.isSavingBatch) "Saving..." else "Save", fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !uiState.isSavingBatch,
+                        onClick = { showAssignDateDialog = false }
                     ) {
                         Text("Cancel")
                     }
@@ -642,7 +753,7 @@ fun ProductDetailScreenContent(
 
                         // 4b. Batches Card
                         val sumBatchUnits = uiState.batches.sumOf { it.units }
-                        val undatedUnits = (uiState.totalUnits - sumBatchUnits).coerceAtLeast(0)
+                        val undatedUnits = uiState.undatedUnits ?: (uiState.totalUnits - sumBatchUnits).coerceAtLeast(0)
                         if (uiState.batches.isNotEmpty() || undatedUnits > 0) {
                             BoldCard(
                                 modifier = Modifier.fillMaxWidth(),
@@ -733,13 +844,33 @@ fun ProductDetailScreenContent(
                                         }
                                     }
                                     if (undatedUnits > 0) {
-                                        Text(
-                                            text = "No expiry date: $undatedUnits units",
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MutedInk,
-                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                                        )
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "No expiry date: $undatedUnits units",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MutedInk,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            TextButton(
+                                                onClick = {
+                                                    assignExpiry = ""
+                                                    assignMfg = ""
+                                                    assignUnits = undatedUnits.toString()
+                                                    assignError = null
+                                                    showAssignDateDialog = true
+                                                },
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                            ) {
+                                                Text("Set date", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
                                     }
                                 }
                             }

@@ -41,6 +41,11 @@ interface InventoryApiService {
         @Body request: BatchUpdateRequest
     ): Response<BatchUpdateResponse>
 
+    @POST("inventory/batch_assign_date.php")
+    suspend fun assignBatchDate(
+        @Body request: BatchAssignDateRequest
+    ): Response<BatchAssignDateResponse>
+
     @GET("inventory/get_product_detail.php")
     suspend fun getProductDetail(
         @Query("id") id: Int? = null,
