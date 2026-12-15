@@ -208,6 +208,12 @@ fun StockSenseAppNavigation(
                     launchSingleTop = true
                 }
             }
+            "expiry", "offer" -> {
+                navController.popBackStack("main", inclusive = false)
+                navController.navigate("expiry_plan") {
+                    launchSingleTop = true
+                }
+            }
             else -> {
                 // Unknown type: Home
                 navController.popBackStack("main", inclusive = false)
