@@ -19,13 +19,16 @@ data class SalesAnalyticsUiState(
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
-    val selectedPeriodIndex: Int = 1, // 0: Today, 1: 7 days, 2: 30 days
+    val selectedPeriodIndex: Int = 1, // 0: Today, 1: 7 days, 2: 30 days, 3: 90 days, 4: This month
     val periodHeaderSubtitle: String = "—",
     val sales7DaysTotal: String = "₹0",
     val todaySalesTotal: String = "₹0",
     val todayBillsText: String = "0 bills · Avg ₹0",
     val sales30DaysTotal: String = "₹0",
     val sales30DaysBillsText: String = "0 bills · Avg ₹0",
+    val overviewCardTitle: String = "Sales · 30 days (Full overview)",
+    val overviewCardTotal: String = "₹0",
+    val overviewCardBillsText: String = "0 bills · Avg ₹0",
     val activeSalesTotal: String = "₹0",
     val chartTitle: String = "Daily sales (7 days)",
     val chartSubtitle: String = "Daily sales in ₹",
@@ -50,6 +53,8 @@ class SalesAnalyticsViewModel(
     private var cachedTodayData: SalesSummaryData? = null
     private var cached7DaysData: SalesSummaryData? = null
     private var cached30DaysData: SalesSummaryData? = null
+    private var cached90DaysData: SalesSummaryData? = null
+    private var cachedThisMonthData: SalesSummaryData? = null
     private var initialRangeApplied = false
 
     init {
@@ -63,22 +68,30 @@ class SalesAnalyticsViewModel(
             "today" -> 0
             "7_days", "7days" -> 1
             "30_days", "30days" -> 2
+            "90_days", "90days" -> 3
+            "this_month", "thismonth" -> 4
             else -> 1
         }
         if (_uiState.value.selectedPeriodIndex != targetIndex) {
-            _uiState.value = _uiState.value.copy(selectedPeriodIndex = targetIndex)
-            if (cachedTodayData != null || cached7DaysData != null || cached30DaysData != null) {
-                applyCurrentPeriodState(targetIndex)
-            }
-            loadBills(page = 1)
+            selectPeriod(targetIndex)
         }
     }
 
+    private fun periodKeyForIndex(index: Int): String = when (index) {
+        0 -> "today"
+        1 -> "7_days"
+        2 -> "30_days"
+        3 -> "90_days"
+        4 -> "this_month"
+        else -> "7_days"
+    }
+
     /**
-     * Refreshes summary data for Today, 7 days, and 30 days from real backend API.
+     * Refreshes summary data for Today, 7 days, 30 days (and active 90_days / this_month if selected) from real backend API.
      */
     fun refresh() {
         viewModelScope.launch {
+            val activeIdx = _uiState.value.selectedPeriodIndex
             _uiState.value = _uiState.value.copy(
                 isLoading = cached7DaysData == null && cachedTodayData == null && cached30DaysData == null,
                 isRefreshing = true,
@@ -86,19 +99,31 @@ class SalesAnalyticsViewModel(
             )
 
             try {
-                // Fetch all 3 periods in parallel to populate the top summary cards and active period
+                // Fetch top-card periods in parallel plus active extended period if selected
                 val todayDeferred = async { repository.fetchSalesSummary(period = "today") }
                 val days7Deferred = async { repository.fetchSalesSummary(period = "7_days") }
                 val days30Deferred = async { repository.fetchSalesSummary(period = "30_days") }
+                val days90Deferred = if (activeIdx == 3) async { repository.fetchSalesSummary(period = "90_days") } else null
+                val thisMonthDeferred = if (activeIdx == 4) async { repository.fetchSalesSummary(period = "this_month") } else null
 
                 val todayResult = todayDeferred.await()
                 val days7Result = days7Deferred.await()
                 val days30Result = days30Deferred.await()
+                val days90Result = days90Deferred?.await()
+                val thisMonthResult = thisMonthDeferred?.await()
 
-                if (todayResult.isSuccess || days7Result.isSuccess || days30Result.isSuccess) {
+                if (todayResult.isSuccess || days7Result.isSuccess || days30Result.isSuccess ||
+                    days90Result?.isSuccess == true || thisMonthResult?.isSuccess == true
+                ) {
                     cachedTodayData = todayResult.getOrNull() ?: cachedTodayData
                     cached7DaysData = days7Result.getOrNull() ?: cached7DaysData
                     cached30DaysData = days30Result.getOrNull() ?: cached30DaysData
+                    if (days90Result != null) {
+                        cached90DaysData = days90Result.getOrNull() ?: cached90DaysData
+                    }
+                    if (thisMonthResult != null) {
+                        cachedThisMonthData = thisMonthResult.getOrNull() ?: cachedThisMonthData
+                    }
 
                     applyCurrentPeriodState(_uiState.value.selectedPeriodIndex)
                     loadBills(page = 1)
@@ -124,13 +149,27 @@ class SalesAnalyticsViewModel(
     }
 
     /**
-     * User switches period tab: 0 = Today, 1 = 7 days, 2 = 30 days.
+     * User switches period tab: 0 = Today, 1 = 7 days, 2 = 30 days, 3 = 90 days, 4 = This month.
      */
     fun selectPeriod(index: Int) {
         if (_uiState.value.selectedPeriodIndex == index && cachedTodayData != null) return
         _uiState.value = _uiState.value.copy(selectedPeriodIndex = index)
-        applyCurrentPeriodState(index)
-        loadBills(page = 1)
+        val needsFetch = (index == 3 && cached90DaysData == null) || (index == 4 && cachedThisMonthData == null)
+        if (needsFetch) {
+            viewModelScope.launch {
+                _uiState.value = _uiState.value.copy(isRefreshing = true)
+                val res = repository.fetchSalesSummary(period = periodKeyForIndex(index))
+                res.onSuccess { data ->
+                    if (index == 3) cached90DaysData = data
+                    if (index == 4) cachedThisMonthData = data
+                }
+                applyCurrentPeriodState(index)
+                loadBills(page = 1)
+            }
+        } else {
+            applyCurrentPeriodState(index)
+            loadBills(page = 1)
+        }
     }
 
     private fun applyCurrentPeriodState(selectedIndex: Int) {
@@ -216,6 +255,9 @@ class SalesAnalyticsViewModel(
                     sales7DaysTotal = sales7DaysTotal,
                     sales30DaysTotal = sales30DaysTotal,
                     sales30DaysBillsText = sales30DaysBillsText,
+                    overviewCardTitle = "Sales · 30 days (Full overview)",
+                    overviewCardTotal = sales30DaysTotal,
+                    overviewCardBillsText = sales30DaysBillsText,
                     activeSalesTotal = activeTotal,
                     chartTitle = "Hourly sales (Today)",
                     chartSubtitle = "${dateFormat.format(now)} · Today's hourly sales in ₹",
@@ -269,6 +311,9 @@ class SalesAnalyticsViewModel(
                     sales7DaysTotal = sales7DaysTotal,
                     sales30DaysTotal = sales30DaysTotal,
                     sales30DaysBillsText = sales30DaysBillsText,
+                    overviewCardTitle = "Sales · 30 days (Full overview)",
+                    overviewCardTotal = sales30DaysTotal,
+                    overviewCardBillsText = sales30DaysBillsText,
                     activeSalesTotal = sales7DaysTotal,
                     chartTitle = "Daily sales (7 days)",
                     chartSubtitle = "$fromDateStr – $toDateStr · Daily sales in ₹",
@@ -280,16 +325,48 @@ class SalesAnalyticsViewModel(
                 )
             }
 
-            2 -> {
-                // Period: 30 DAYS
-                val data = days30
+            2, 3, 4 -> {
+                // Period: 30 DAYS (2), 90 DAYS (3), THIS MONTH (4)
+                val data = when (selectedIndex) {
+                    3 -> cached90DaysData
+                    4 -> cachedThisMonthData
+                    else -> days30
+                }
                 val rawPoints = data?.dailySalesPoints.orEmpty()
 
-                val fromDateStr = formatRangeDate(data?.dateRange?.from, fallbackDaysAgo = 29)
+                val fallbackDays = when (selectedIndex) {
+                    3 -> 89
+                    4 -> {
+                        val cal = java.util.Calendar.getInstance()
+                        (cal.get(java.util.Calendar.DAY_OF_MONTH) - 1).coerceAtLeast(0)
+                    }
+                    else -> 29
+                }
+                val fromDateStr = formatRangeDate(data?.dateRange?.from, fallbackDaysAgo = fallbackDays)
                 val toDateStr = formatRangeDate(data?.dateRange?.to, fallbackDaysAgo = 0)
-                val headerSubtitle = "$shopName · $fromDateStr – $toDateStr (30 days)"
+                val periodTag = when (selectedIndex) {
+                    3 -> "90 days"
+                    4 -> "This month"
+                    else -> "30 days"
+                }
+                val headerSubtitle = "$shopName · $fromDateStr – $toDateStr ($periodTag)"
 
-                // Group 30 daily points into 4 weekly buckets for clean chart rendering
+                val activeTotalText = NumberFormatUtil.formatIndianRupees(data?.totalSalesAmount ?: 0.0)
+                val activeBillsCount = data?.totalBillsCount ?: 0
+                val activeAvgBill = NumberFormatUtil.formatIndianRupees(data?.averageBillAmount ?: 0.0)
+                val activeBillsText = "${NumberFormatUtil.formatIndianNumber(activeBillsCount)} bills · Avg $activeAvgBill"
+                val overviewTitle = when (selectedIndex) {
+                    3 -> "Sales · 90 days (Full overview)"
+                    4 -> "Sales · This month (Full overview)"
+                    else -> "Sales · 30 days (Full overview)"
+                }
+                val chartHeading = when (selectedIndex) {
+                    3 -> "90-day sales overview"
+                    4 -> "This month sales overview"
+                    else -> "30-day sales overview"
+                }
+
+                // Group long daily series into 4 buckets for clean chart rendering
                 val chartPoints: List<DailySalesPoint>
                 val peakLabel: String
                 val peakAmount: String
@@ -305,12 +382,16 @@ class SalesAnalyticsViewModel(
                         val wAmt = weekTotals.getOrElse(idx) { 0.0 }
                         val ratio = if (maxWeek > 0.0) (wAmt / maxWeek).toFloat() else 0.06f
                         DailySalesPoint(
-                            dayLabel = "W${idx + 1}",
+                            dayLabel = if (selectedIndex == 3) "P${idx + 1}" else "W${idx + 1}",
                             heightRatio = ratio.coerceIn(0.06f, 1f),
                             isCurrentDay = (idx == weeks.size - 1)
                         )
                     }
-                    peakLabel = if (maxWeek > 0.0) "Peak week · Week ${peakIdx + 1}" else "Peak week · —"
+                    peakLabel = if (maxWeek > 0.0) {
+                        if (selectedIndex == 3) "Peak period · P${peakIdx + 1}" else "Peak week · Week ${peakIdx + 1}"
+                    } else {
+                        if (selectedIndex == 3) "Peak period · —" else "Peak week · —"
+                    }
                     peakAmount = NumberFormatUtil.formatIndianRupees(maxWeek)
                 } else if (rawPoints.isNotEmpty()) {
                     val maxAmt = rawPoints.maxOfOrNull { it.salesAmount ?: 0.0 } ?: 0.0
@@ -331,7 +412,7 @@ class SalesAnalyticsViewModel(
                     peakAmount = NumberFormatUtil.formatIndianRupees(highestPoint?.salesAmount ?: 0.0)
                 } else {
                     chartPoints = emptyList()
-                    peakLabel = "Peak week · —"
+                    peakLabel = if (selectedIndex == 3) "Peak period · —" else "Peak week · —"
                     peakAmount = "₹0"
                 }
 
@@ -342,16 +423,19 @@ class SalesAnalyticsViewModel(
                     isLoading = false,
                     isRefreshing = false,
                     errorMessage = null,
-                    selectedPeriodIndex = 2,
+                    selectedPeriodIndex = selectedIndex,
                     periodHeaderSubtitle = headerSubtitle,
                     todaySalesTotal = todayTotalText,
                     todayBillsText = todayBillsText,
                     sales7DaysTotal = sales7DaysTotal,
                     sales30DaysTotal = sales30DaysTotal,
                     sales30DaysBillsText = sales30DaysBillsText,
-                    activeSalesTotal = sales30DaysTotal,
-                    chartTitle = "30-day sales overview",
-                    chartSubtitle = "$fromDateStr – $toDateStr · Weekly sales in ₹",
+                    overviewCardTitle = overviewTitle,
+                    overviewCardTotal = activeTotalText,
+                    overviewCardBillsText = activeBillsText,
+                    activeSalesTotal = activeTotalText,
+                    chartTitle = chartHeading,
+                    chartSubtitle = "$fromDateStr – $toDateStr · ${if (rawPoints.size >= 14) "Period sales in ₹" else "Daily sales in ₹"}",
                     dailySalesPoints = chartPoints,
                     highestDayLabel = peakLabel,
                     highestDayAmount = peakAmount,
@@ -411,13 +495,13 @@ class SalesAnalyticsViewModel(
         val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).apply { timeZone = tz }
         val cal = java.util.Calendar.getInstance(tz)
         val toDate = fmt.format(cal.time)
-        val daysBack = when (periodIndex) {
-            0 -> 0
-            2 -> 29
-            else -> 6
-        }
-        if (daysBack > 0) {
-            cal.add(java.util.Calendar.DAY_OF_YEAR, -daysBack)
+        when (periodIndex) {
+            0 -> {}
+            1 -> cal.add(java.util.Calendar.DAY_OF_YEAR, -6)
+            2 -> cal.add(java.util.Calendar.DAY_OF_YEAR, -29)
+            3 -> cal.add(java.util.Calendar.DAY_OF_YEAR, -89)
+            4 -> cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
+            else -> cal.add(java.util.Calendar.DAY_OF_YEAR, -6)
         }
         val fromDate = fmt.format(cal.time)
         return Pair(fromDate, toDate)

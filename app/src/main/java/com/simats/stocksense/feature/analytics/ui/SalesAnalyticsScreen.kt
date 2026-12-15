@@ -264,7 +264,7 @@ fun SalesAnalyticsScreen(
                             )
                         }
 
-                        // 2. Filter Segmented Chips (Today, 7 days, 30 days)
+                        // 2. Filter Segmented Chips (Today, 7 days, 30 days, 90 days, This month)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -272,7 +272,7 @@ fun SalesAnalyticsScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val periods = listOf("TODAY", "7 DAYS", "30 DAYS")
+                            val periods = listOf("TODAY", "7 DAYS", "30 DAYS", "90 DAYS", "THIS MONTH")
                             periods.forEachIndexed { index, label ->
                                 BoldChip(
                                     text = label,
@@ -365,12 +365,14 @@ fun SalesAnalyticsScreen(
                             }
                         }
 
-                        // 30 Days Full Screen Overview Banner -> Connected to 30 days button (index 2)
-                        val is30DaysSelected = uiState.selectedPeriodIndex == 2
-                        Box(modifier = Modifier.fillMaxWidth().clickable { viewModel.selectPeriod(2) }) {
+                        // Overview Banner -> Connected to 30 days / 90 days / This month
+                        val isOverviewSelected = uiState.selectedPeriodIndex in 2..4
+                        Box(modifier = Modifier.fillMaxWidth().clickable {
+                            if (!isOverviewSelected) viewModel.selectPeriod(2)
+                        }) {
                             BoldCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                backgroundColor = if (is30DaysSelected) PaleBlue else CardWhite,
+                                backgroundColor = if (isOverviewSelected) PaleBlue else CardWhite,
                                 borderColor = InkDark,
                                 borderWidth = 2.dp,
                                 shadowOffset = 3.dp,
@@ -381,27 +383,27 @@ fun SalesAnalyticsScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column {
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Sales · 30 days (Full overview)",
+                                            text = uiState.overviewCardTitle,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = if (is30DaysSelected) (if (ThemeState.isDark) OnPastelInk else MainBlue) else MutedInk,
-                                            fontWeight = if (is30DaysSelected) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (isOverviewSelected) (if (ThemeState.isDark) OnPastelInk else MainBlue) else MutedInk,
+                                            fontWeight = if (isOverviewSelected) FontWeight.Bold else FontWeight.Normal,
                                             fontSize = 12.sp
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                            text = uiState.sales30DaysTotal,
+                                            text = uiState.overviewCardTotal,
                                             style = MaterialTheme.typography.titleLarge,
-                                            color = if (is30DaysSelected) OnPastelInk else InkDark,
+                                            color = if (isOverviewSelected) OnPastelInk else InkDark,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 20.sp
                                         )
                                     }
                                     Text(
-                                        text = uiState.sales30DaysBillsText,
+                                        text = uiState.overviewCardBillsText,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = if (is30DaysSelected) OnPastelMuted else MutedInk,
+                                        color = if (isOverviewSelected) OnPastelMuted else MutedInk,
                                         fontSize = 11.sp
                                     )
                                 }
