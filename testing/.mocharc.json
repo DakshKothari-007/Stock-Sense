@@ -1,0 +1,6 @@
+{
+  "timeout": 30000,
+  "spec": "tests/**/*.spec.js",
+  "reporter": "spec",
+  "exit": true
+}

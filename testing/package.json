@@ -1,0 +1,45 @@
+{
+  "name": "stocksense-qa-framework",
+  "version": "1.0.0",
+  "description": "Centralized Full-Stack Automated Testing Framework for StockSense (Web Selenium, Android Appium, API, DB, Integration, Security, Performance, Accessibility, Reliability, AI)",
+  "private": true,
+  "scripts": {
+    "preflight": "node scripts/preflight.js",
+    "verify:count": "node scripts/verify-test-count.js",
+    "db:setup": "node scripts/setup-test-db.js",
+    "db:seed": "node scripts/seed-test-db.js",
+    "db:cleanup": "node scripts/cleanup-test-db.js",
+    "test": "node scripts/run-all.js",
+    "test:smoke": "node scripts/run-all.js --suite=smoke",
+    "test:web": "node scripts/run-all.js --suite=web",
+    "test:android": "node scripts/run-all.js --suite=android",
+    "test:api": "node scripts/run-all.js --suite=api",
+    "test:db": "node scripts/run-all.js --suite=database",
+    "test:integration": "node scripts/run-all.js --suite=integration",
+    "test:validation": "node scripts/run-all.js --suite=validation",
+    "test:auth": "node scripts/run-all.js --suite=authentication",
+    "test:security": "node scripts/run-all.js --suite=security",
+    "test:performance": "node scripts/run-all.js --suite=performance",
+    "test:accessibility": "node scripts/run-all.js --suite=accessibility",
+    "test:reliability": "node scripts/run-all.js --suite=reliability",
+    "test:ai": "node scripts/run-all.js --suite=ai",
+    "report:excel": "node scripts/generate-excel-report.js",
+    "report:html": "node scripts/generate-html-report.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "mysql2": "^3.11.5"
+  },
+  "devDependencies": {
+    "autocannon": "^8.0.0",
+    "axe-core": "^4.10.2",
+    "chai": "^4.5.0",
+    "mocha": "^10.8.2",
+    "mocha-junit-reporter": "^2.2.1",
+    "mochawesome": "^7.1.3",
+    "selenium-webdriver": "^4.27.0",
+    "webdriverio": "^9.7.0"
+  }
+}

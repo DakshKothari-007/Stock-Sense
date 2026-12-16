@@ -1,0 +1,32 @@
+name: Full Regression Tests
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install testing dependencies
+        working-directory: testing
+        run: npm ci
+      - name: Verify test count >= 400
+        working-directory: testing
+        run: npm run verify:count
+      - name: Run Full Regression & Generate Reports
+        working-directory: testing
+        run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-regression-reports
+          path: testing/reports/

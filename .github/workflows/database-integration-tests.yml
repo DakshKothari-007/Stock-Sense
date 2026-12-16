@@ -1,0 +1,29 @@
+name: Database & Integration Tests
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  db-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install testing dependencies
+        working-directory: testing
+        run: npm ci
+      - name: Run Database & Integration suites
+        working-directory: testing
+        run: npm run test:db && npm run test:integration
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: db-integration-reports
+          path: testing/reports/

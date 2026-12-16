@@ -1,0 +1,31 @@
+name: Consolidated Report
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  consolidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install testing dependencies
+        working-directory: testing
+        run: npm ci
+      - name: Generate Excel & HTML Reports
+        working-directory: testing
+        run: npm run report:excel && npm run report:html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consolidated-reports
+          path: |
+            testing/reports/excel/
+            testing/reports/html/
+            testing/reports/json/
+            testing/reports/junit/
