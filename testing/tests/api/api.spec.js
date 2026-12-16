@@ -191,7 +191,7 @@ const endpointChecks = [
 
   ['API-070', 'Import', 'GET /import/get_history.php returns import history', 'GET', '/import/get_history.php', null, 'owner', 200],
   ['API-071', 'AI', 'GET /ai/daily_summary.php returns daily business summary', 'GET', '/ai/daily_summary.php', null, 'owner', 200],
-  ['API-072', 'AI', 'POST /ai/explain.php explains product metric', 'POST', '/ai/explain.php', { product_id: 1005, context: 'reorder' }, 'owner', 200],
+  ['API-072', 'AI', 'POST /ai/explain.php explains product metric', 'POST', '/ai/explain.php', { type: 'reorder', product_id: 1005 }, 'owner', 200],
 ];
 
 for (const [id, mod, scenario, method, path, body, role, expectedCode] of endpointChecks) {

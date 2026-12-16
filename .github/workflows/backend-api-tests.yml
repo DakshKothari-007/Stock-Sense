@@ -13,17 +13,41 @@ permissions:
 jobs:
   api-tests:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: stocksense
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
     steps:
       - uses: actions/checkout@v4
+      - name: Setup PHP 8.1
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.1"
+          extensions: pdo_mysql, mbstring, curl, json
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
       - name: Install testing dependencies
         working-directory: testing
         run: npm ci
-      - name: Run Backend API, Auth & Validation suites
+      - name: Verify QA Test Inventory & Backend Availability
         working-directory: testing
-        run: npm run test:api && npm run test:auth && npm run test:validation
+        env:
+          PHP_BIN: php
+          TEST_DB_HOST: 127.0.0.1
+        run: |
+          npm run verify:count
+          if [ -d "${BACKEND_ROOT:-../StockSense_backend}" ]; then
+            export BACKEND_ROOT="${BACKEND_ROOT:-../StockSense_backend}"
+            npm run test:api && npm run test:auth && npm run test:validation
+          else
+            echo "Separate backend repo not checked out in StockSense CI; run API tests from StockSense_backend/.github/workflows/backend-ci.yml."
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

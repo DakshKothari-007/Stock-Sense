@@ -114,7 +114,7 @@ const extraInt = [
   ['INT-025', 'Offers+List', 'offers/list.php returns bundle offers', '/offers/list.php', 'GET', null],
   ['INT-026', 'Offers+Active', 'offers/active.php returns active clearance offers', '/offers/active.php', 'GET', null],
   ['INT-027', 'AI+DailySummary', 'ai/daily_summary.php returns grounded daily metrics', '/ai/daily_summary.php', 'GET', null],
-  ['INT-028', 'AI+Explain', 'ai/explain.php explains stock/reorder insight', '/ai/explain.php', 'POST', { product_id: 1005, context: 'reorder' }],
+  ['INT-028', 'AI+Explain', 'ai/explain.php explains stock/reorder insight', '/ai/explain.php', 'POST', { type: 'reorder', product_id: 1005 }],
   ['INT-029', 'Inventory+FilterLow', 'get_products?filter=low_stock excludes healthy items', '/inventory/get_products.php?filter=low_stock', 'GET', null],
   ['INT-030', 'Inventory+FilterExp', 'get_products?expiry=at_risk returns sorted expiry items', '/inventory/get_products.php?expiry=at_risk', 'GET', null],
   ['INT-031', 'Auth+Settings', 'auth/get_settings.php matches settings/get.php', '/auth/get_settings.php', 'GET', null],

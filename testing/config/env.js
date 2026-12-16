@@ -41,8 +41,9 @@ module.exports = {
   paths: {
     root: path.resolve(__dirname, '..'),
     reports: path.resolve(__dirname, '../reports'),
-    backendRoot: 'C:\\xampp\\htdocs\\StockSense_backend',
-    webRoot: 'C:\\StockSense_web',
+    phpBin: process.env.PHP_BIN || (process.platform === 'win32' ? 'C:\\xampp\\php\\php.exe' : 'php'),
+    backendRoot: process.env.BACKEND_ROOT || 'C:\\xampp\\htdocs\\StockSense_backend',
+    webRoot: process.env.WEB_ROOT || 'C:\\StockSense_web',
     androidRoot: path.resolve(__dirname, '../..'),
   },
 };

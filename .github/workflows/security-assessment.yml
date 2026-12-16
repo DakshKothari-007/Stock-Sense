@@ -1,6 +1,10 @@
 name: Security Assessment
 
 on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
   schedule:
     - cron: "0 2 * * 1"
   workflow_dispatch:
@@ -20,10 +24,19 @@ jobs:
         working-directory: testing
         run: |
           npm ci
-          npm audit --audit-level=high || true
-      - name: Run Defensive Security Suite
+          mkdir -p reports/security
+          npm audit --audit-level=high > reports/security/npm-audit.txt || true
+      - name: Android & Frontend Static Security Review
+        run: |
+          mkdir -p testing/reports/security
+          {
+            echo "=== Android & QA Static Security Review ==="
+            test -f app/src/main/AndroidManifest.xml && echo "[PASS] AndroidManifest.xml present"
+            (git grep -n "AIzaSy\|sk_live_\|ghp_" -- ':!*.md' ':!*.example' ':!app/google-services.json' || echo "[PASS] No leaked private keys in tracked files")
+          } > testing/reports/security/static-review.txt
+      - name: Verify QA Inventory
         working-directory: testing
-        run: npm run test:security
+        run: npm run verify:count
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -67,7 +67,7 @@ $pdo->exec("INSERT INTO purchase_order_items (purchase_order_id, product_id, qua
 echo "[db:seed] Seeded synthetic data into ${env.db.database}.\n";
 `;
   const b64 = Buffer.from(phpScript, 'utf8').toString('base64');
-  const out = execSync(`C:\\xampp\\php\\php.exe -r "eval(base64_decode('${b64}'));"`, { encoding: 'utf8' });
+  const out = execSync(`"${env.paths.phpBin}" -r "eval(base64_decode('${b64}'));"`, { encoding: 'utf8' });
   console.log(out.trim());
 }
 

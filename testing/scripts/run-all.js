@@ -76,11 +76,11 @@ async function main() {
   try {
     // Start isolated PHP test server
     phpProc = spawn(
-      'C:\\xampp\\php\\php.exe',
+      env.paths.phpBin,
       ['-S', '127.0.0.1:18990', '-t', env.paths.backendRoot],
       {
         cwd: env.paths.backendRoot,
-        env: { ...process.env, STOCKSENSE_DB_NAME: env.db.database },
+        env: { ...process.env, STOCKSENSE_DB_HOST: env.db.host, STOCKSENSE_DB_NAME: env.db.database },
         stdio: 'ignore',
       }
     );

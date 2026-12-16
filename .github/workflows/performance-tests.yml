@@ -1,0 +1,39 @@
+name: Performance Tests
+
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  performance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install testing dependencies
+        working-directory: testing
+        run: npm ci
+      - name: Measure Android Unit Test & Debug Build Performance
+        run: |
+          mkdir -p testing/reports/performance
+          START=$(date +%s)
+          ./gradlew testDebugUnitTest --no-daemon
+          END=$(date +%s)
+          ELAPSED=$((END - START))
+          echo "{\"gradle_unit_test_seconds\": $ELAPSED}" > testing/reports/performance/frontend-perf.json
+          cat testing/reports/performance/frontend-perf.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-reports
+          path: testing/reports/performance/
